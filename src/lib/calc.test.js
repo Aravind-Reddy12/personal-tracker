@@ -1,0 +1,120 @@
+import { describe, expect, it } from 'vitest';
+import { emptyState, demoState } from './store.jsx';
+import { advice, bmi, bmiBand, bodyScore, burnKcal, mindScore, trainingStreak, workDay } from './calc.js';
+import { goalProgress, patterns, scoreSeries } from './insights.js';
+import { searchFoods } from './foods.js';
+import { addDays, dateKey, fmtDur, spanMin } from './time.js';
+
+const today = dateKey();
+
+function withDays(fn) {
+  const s = { ...emptyState(), onboarded: true };
+  fn(s);
+  return s;
+}
+
+describe('time helpers', () => {
+  it('spans past midnight', () => {
+    expect(spanMin('21:00', '00:10')).toBe(190);
+    expect(spanMin('23:30', '07:00')).toBe(450);
+  });
+  it('formats durations', () => {
+    expect(fmtDur(340)).toBe('5h 40m');
+    expect(fmtDur(120)).toBe('2h');
+    expect(fmtDur(45)).toBe('45m');
+  });
+});
+
+describe('calories and BMI', () => {
+  it('estimates burn from MET, intensity and weight', () => {
+    // 5.5 MET x 1.2 x 70 kg x 1 h
+    expect(burnKcal('Badminton', 60, 'Hard', 70)).toBe(462);
+    expect(burnKcal('Walking', 30, 'Moderate', 70)).toBe(123);
+  });
+  it('computes BMI and band', () => {
+    expect(bmi(70.2, 175).toFixed(1)).toBe('22.9');
+    expect(bmiBand(22.9)).toBe('Healthy');
+    expect(bmiBand(27)).toBe('Overweight');
+  });
+});
+
+describe('food search', () => {
+  it('finds Indian dishes, best match first', () => {
+    const r = searchFoods('dosa');
+    expect(r.map((f) => f.n)).toEqual(expect.arrayContaining(['Plain dosa', 'Masala dosa', 'Rava dosa']));
+    expect(searchFoods('biryani chicken')[0].n).toBe('Chicken biryani');
+    expect(searchFoods('')).toEqual([]);
+  });
+  it('includes custom foods', () => {
+    expect(searchFoods('amma', [{ n: "Amma's upma", k: 200, p: 5, c: 30, f: 6 }])[0].n).toBe("Amma's upma");
+  });
+});
+
+describe('scores and rest advice', () => {
+  it('good sleep and a rest day score higher than short sleep after a hard streak', () => {
+    const rested = withDays((s) => {
+      s.sleeps.push({ date: today, bed: '23:00', wake: '07:00', min: 480, quality: 4 });
+      s.checkins[today] = { Mood: 4, Energy: 4, Soreness: 1 };
+    });
+    const tired = withDays((s) => {
+      [0, -1, -2, -3].forEach((i) => s.activities.push({ id: String(i), date: addDays(today, i), time: '18:30', kind: 'Badminton', min: 75, intensity: 'Hard', kcal: 500 }));
+      s.sleeps.push({ date: today, bed: '01:20', wake: '07:00', min: 340, quality: 2 });
+      s.gaming.push({ date: today, start: '21:00', end: '00:10', min: 190 });
+      s.checkins[today] = { Mood: 2, Energy: 2, Soreness: 4, 'Work stress': 4 };
+    });
+    expect(bodyScore(rested, today)).toBeGreaterThan(bodyScore(tired, today) + 20);
+    expect(mindScore(rested, today)).toBeGreaterThan(mindScore(tired, today) + 20);
+    expect(trainingStreak(tired, today)).toBe(4);
+    const a = advice(tired, today);
+    expect(a.tone).toBe('warn');
+    expect(a.title).toBe('Rest day recommended tomorrow');
+    expect(a.text).toContain('4 hard days in a row');
+  });
+
+  it('suggests moving after idle days when rested', () => {
+    const s = withDays((x) => { x.sleeps.push({ date: today, bed: '23:00', wake: '07:00', min: 480 }); });
+    expect(advice(s, today).title).toBe('Good day to move');
+  });
+
+  it('scores stay within 5..99 for sample data', () => {
+    const s = demoState();
+    scoreSeries(s, today, 'Week').forEach((p) => {
+      expect(p.body).toBeGreaterThanOrEqual(5);
+      expect(p.body).toBeLessThanOrEqual(99);
+      expect(p.mind).toBeGreaterThanOrEqual(5);
+    });
+    expect(scoreSeries(s, today, 'Month')).toHaveLength(4);
+    expect(patterns(s, today).length).toBeGreaterThan(0);
+  });
+});
+
+describe('work day', () => {
+  it('estimates sitting time and hour strip from breaks', () => {
+    const s = withDays((x) => {
+      x.work.week = ['Office', 'Office', 'Office', 'Office', 'Office', 'Office', 'Office'];
+      x.workDays[today] = { breaks: ['10:40', '12:10'], water: 3 };
+    });
+    const w = workDay(s, today, 15 * 60 + 30); // 3:30 pm
+    // 9:30 to 15:30 = 360 min, minus 45 lunch, minus 2 breaks x 5
+    expect(w.sitting).toBe(305);
+    expect(w.breaks).toBe(2);
+    expect(w.strip.slice(0, 7)).toEqual(['sat', 'moved', 'moved', 'sat', 'sat', 'sat', 'future']);
+  });
+  it('is zero on a day off', () => {
+    const s = withDays((x) => { x.work.week = Array(7).fill('Off'); });
+    expect(workDay(s, today, 12 * 60).sitting).toBe(0);
+  });
+});
+
+describe('goals', () => {
+  it('tracks weekly activity count and weight progress', () => {
+    const s = withDays((x) => {
+      x.activities.push({ id: 'a', date: today, time: '18:00', kind: 'Badminton', min: 60, intensity: 'Moderate', kcal: 385 });
+      x.weights = [{ date: addDays(today, -20), kg: 71 }, { date: today, kg: 70 }];
+    });
+    expect(goalProgress(s, { kind: 'activity', activity: 'Badminton', target: 3 }, today).st).toBe('1 of 3 this week');
+    const w = goalProgress(s, { kind: 'weight', target: 68 }, today);
+    expect(w.st).toBe('2.0 kg to go');
+    expect(w.pct).toBe(33);
+  });
+});

@@ -26,7 +26,7 @@ It works offline after the first load.
 | --- | --- |
 | Today | Body and Mind scores, rest advice, calories in and out, sleep, gaming vs cap, desk time, today's log |
 | Quick log (+) | Activities with calorie estimate (MET × intensity × your weight), gaming (manual or live timer), rest, daily check-in |
-| Food | 150 common Indian foods with calories and macros, per-meal log with portions, your own custom foods |
+| Food | About 140 common Indian foods with calories and macros, per-meal log with portions, your own custom foods |
 | Sleep & rest | "Going to bed" / "I'm awake" timer or manual times, quality, 7-night chart, sleep debt, training vs rest week |
 | Insights | Week and month score trends, totals and patterns (gaming vs next-day mood, bedtime on workout days, protein, breaks, streak) |
 | Goals & BMI | BMI with trend, weight log, goals (weight, activity per week, sleep, gaming cap, protein, calories), theme, backup |
