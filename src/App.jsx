@@ -1,0 +1,99 @@
+import { useEffect, useState } from 'react';
+import { demoState, useStore } from './lib/store.jsx';
+import { useNudges } from './lib/nudges.js';
+import { Nav, Sheet, useToast } from './ui.jsx';
+import Today from './screens/Today.jsx';
+import Log from './screens/Log.jsx';
+import Food from './screens/Food.jsx';
+import Sleep from './screens/Sleep.jsx';
+import Insights from './screens/Insights.jsx';
+import Goals from './screens/Goals.jsx';
+import Work from './screens/Work.jsx';
+
+function parseHash() {
+  const raw = window.location.hash.replace(/^#\/?/, '');
+  const [path, qs] = raw.split('?');
+  return { route: path || 'today', query: Object.fromEntries(new URLSearchParams(qs || '')) };
+}
+
+function useHashRoute() {
+  const [r, setR] = useState(parseHash);
+  useEffect(() => {
+    const on = () => { setR(parseHash()); window.scrollTo(0, 0); };
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  return r;
+}
+
+function useSystemDark() {
+  const mq = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  const [dark, setDark] = useState(mq ? mq.matches : false);
+  useEffect(() => {
+    if (!mq) return undefined;
+    const on = (e) => setDark(e.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, [mq]);
+  return dark;
+}
+
+function Onboarding() {
+  const store = useStore();
+  const [name, setName] = useState('');
+  const [height, setHeight] = useState('175');
+  const [kg, setKg] = useState('70');
+  const ok = name.trim() && +height > 100 && +kg > 25;
+  const start = () => store.finishOnboarding({ name: name.trim(), heightCm: +height, kg: +kg });
+  return (
+    <Sheet title="Welcome" onClose={() => {}}>
+      <p className="sub" style={{ fontSize: 14 }}>A few basics to work out your BMI and calories burned. Everything stays on this device.</p>
+      <label className="field">Your name<input value={name} onChange={(e) => setName(e.target.value)} autoFocus /></label>
+      <div className="grid2">
+        <label className="field">Height (cm)<input inputMode="numeric" value={height} onChange={(e) => setHeight(e.target.value.replace(/\D/g, ''))} /></label>
+        <label className="field">Weight (kg)<input inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value.replace(/[^\d.]/g, ''))} /></label>
+      </div>
+      <button type="button" className="btn block" disabled={!ok} onClick={start}>Start tracking</button>
+      <button type="button" className="btn ghost block" disabled={!ok} onClick={() => { start(); setTimeout(() => store.replaceAll(demoState({ ...store.state, profile: { ...store.state.profile, name: name.trim(), heightCm: +height } })), 0); }}>Start with two weeks of sample data</button>
+      <p className="sub">Sample data lets you see every screen filled in. You can erase it later in Goals, Settings &amp; data.</p>
+    </Sheet>
+  );
+}
+
+export default function App() {
+  const store = useStore();
+  const { state, setProfile, logBreak, addWater } = store;
+  const toast = useToast();
+  const { route, query } = useHashRoute();
+  const sysDark = useSystemDark();
+  const pref = state.profile.theme;
+  const theme = pref === 'dark' || (pref === 'system' && sysDark) ? 'dk' : 'lt';
+
+  useNudges(state, { toast, logBreak, addWater });
+
+  useEffect(() => {
+    document.documentElement.className = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dk' ? '#0C110F' : '#F2F4F1');
+  }, [theme]);
+
+  const flipTheme = () => setProfile({ theme: theme === 'dk' ? 'light' : 'dark' });
+  const setThemePref = (v) => setProfile({ theme: v });
+
+  const screens = {
+    today: <Today theme={theme} flipTheme={flipTheme} />,
+    log: <Log query={query} />,
+    food: <Food />,
+    sleep: <Sleep />,
+    insights: <Insights />,
+    goals: <Goals setThemePref={setThemePref} />,
+    work: <Work />,
+  };
+
+  return (
+    <div className={`app ${theme}`}>
+      {screens[route] || screens.today}
+      <Nav route={route} />
+      {!state.onboarded && <Onboarding />}
+    </div>
+  );
+}
