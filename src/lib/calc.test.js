@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyState, demoState } from './store.jsx';
 import { advice, asleepMin, bedtimeTarget, bmi, bmiBand, bodyScore, burnKcal, leaveDays, mindScore, napKind, trainingStreak, workDay, workMode } from './calc.js';
-import { goalProgress, patterns, scoreSeries } from './insights.js';
+import { goalProgress, patterns, scoreSeries, summaryTiles } from './insights.js';
 import { searchFoods } from './foods.js';
 import { addDays, dateKey, fmtDur, spanMin } from './time.js';
 
@@ -151,5 +151,20 @@ describe('naps and fall-asleep buffer', () => {
     const calm = withDays((x) => { x.checkins[today] = { Calm: 5, Focus: 5 }; });
     const anxious = withDays((x) => { x.checkins[today] = { Calm: 1, Focus: 1 }; });
     expect(mindScore(calm, today)).toBeGreaterThan(mindScore(anxious, today));
+  });
+});
+
+describe('insights', () => {
+  it('has eight tiles with averages and comparisons', () => {
+    const s = demoState(emptyState());
+    const tiles = summaryTiles(s, today, 'Week');
+    expect(tiles.map((x) => x.l)).toEqual(['Active time', 'Avg calories', 'Avg sleep', 'Avg bedtime', 'Gaming', 'Workouts', 'Avg mood', 'Weight']);
+    expect(tiles.find((x) => x.l === 'Avg bedtime').v).toMatch(/am|pm/);
+  });
+  it('spots unsteady bedtimes', () => {
+    const s = withDays((x) => {
+      ['21:30', '01:30', '22:00', '02:00', '21:45', '01:45'].forEach((bed, i) => x.sleeps.push({ id: `s${i}`, date: addDays(today, -i), bed, wake: '07:00', min: spanMin(bed, '07:00') }));
+    });
+    expect(patterns(s, today).some((p) => /bedtime moves around/.test(p.t))).toBe(true);
   });
 });

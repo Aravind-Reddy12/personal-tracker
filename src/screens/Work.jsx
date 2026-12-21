@@ -19,7 +19,7 @@ const LOOK = {
 };
 
 export default function Work() {
-  const { state, today, setWork, setDayMode, logBreak, addWater } = useStore();
+  const { state, realToday: today, setWork, setDayMode, logBreak, addWater } = useStore();
   const [leaveDate, setLeaveDate] = useState(() => addDays(today, 1));
   const toast = useToast();
   const [perm, setPerm] = useState(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);

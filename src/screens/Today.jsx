@@ -4,10 +4,10 @@ import {
   MODE_LABEL, advice, bodyLabel, bodyScore, dayActivity, dayFood, dayGaming, dayNaps, daySleep, isWorkMode, mindLabel, mindScore, targets, workDay,
 } from '../lib/calc.js';
 import { fmtClock, fmtDur, fmtInt, fmtLongDate, greeting, nowTime, toMin } from '../lib/time.js';
-import { Bar, Icon, Ring, Note } from '../ui.jsx';
+import { Bar, DayBar, Icon, Ring, Note } from '../ui.jsx';
 
 export default function Today({ theme, flipTheme }) {
-  const { state, today, remove } = useStore();
+  const { state, today, isPast, remove } = useStore();
   const [, tick] = useState(0);
   const t = targets(state);
   const body = bodyScore(state, today);
@@ -18,7 +18,7 @@ export default function Today({ theme, flipTheme }) {
   const sleep = daySleep(state, today);
   const game = dayGaming(state, today);
   const naps = dayNaps(state, today);
-  const work = workDay(state, today, toMin(nowTime()));
+  const work = workDay(state, today, isPast ? undefined : toMin(nowTime()));
   const name = state.profile.name;
 
   const log = [
@@ -38,8 +38,8 @@ export default function Today({ theme, flipTheme }) {
     <div className="page">
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <div>
-          <p className="lbl">{fmtLongDate(today)}</p>
-          <h1 className="big h1">{greeting()}{name ? `, ${name}` : ''}</h1>
+          <p className="lbl">{isPast ? 'Looking back' : fmtLongDate(today)}</p>
+          <h1 className="big h1">{isPast ? fmtLongDate(today) : `${greeting()}${name ? `, ${name}` : ''}`}</h1>
         </div>
         <div className="row" style={{ gap: 8 }}>
           <button type="button" className="icon-btn" onClick={flipTheme} aria-label={theme === 'dk' ? 'Switch to light mode' : 'Switch to dark mode'}>
@@ -49,9 +49,11 @@ export default function Today({ theme, flipTheme }) {
         </div>
       </div>
 
+      <DayBar />
+
       <div className="card stack">
         <div className="between">
-          <p className="lbl">Today's state</p>
+          <p className="lbl">{isPast ? 'State that day' : "Today's state"}</p>
           <button type="button" className="sub" style={{ background: 'none', border: 0, cursor: 'pointer' }} onClick={() => tick((n) => n + 1)}>updated {fmtClock(nowTime())}</button>
         </div>
         <div className="grid2" style={{ gap: 12 }}>
@@ -108,7 +110,7 @@ export default function Today({ theme, flipTheme }) {
       </a>
 
       <div className="stack" style={{ gap: 8 }}>
-        <div className="between"><p className="lbl">Today's log</p><a href="#/log" className="link">Add</a></div>
+        <div className="between"><p className="lbl">{isPast ? 'Log for this day' : "Today's log"}</p><a href="#/log" className="link">Add</a></div>
         <div className="card list">
           {log.length === 0 && <p className="empty">Nothing logged yet. Tap + to add a workout, a meal, sleep or gaming time.</p>}
           {log.map((e) => (

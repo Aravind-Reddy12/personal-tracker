@@ -91,7 +91,7 @@ export default function App() {
 
   return (
     <div className={`app ${theme}`}>
-      {screens[route] || screens.today}
+      <div key={store.today} style={{ display: 'contents' }}>{screens[route] || screens.today}</div>
       <Nav route={route} />
       {!state.onboarded && <Onboarding />}
     </div>

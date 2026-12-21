@@ -3,14 +3,14 @@ import { useStore } from '../lib/store.jsx';
 import { NAP_KINDS, advice, asleepMin, bedtimeTarget, dayActivity, dayNaps, daySleep, isRestDay, napKind, sleepBuffer, targets } from '../lib/calc.js';
 import { activityLetter } from '../lib/insights.js';
 import { addDays, dateKey, fmtClock, fmtDur, fromMin, lastNDays, nowTime, spanMin, toMin, weekdayShort } from '../lib/time.js';
-import { Header, Note, Scale, useToast } from '../ui.jsx';
+import { DayBar, Header, Note, Scale, useToast } from '../ui.jsx';
 
 const BUFFERS = [0, 10, 15, 20, 30];
 
 const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
 export default function Sleep() {
-  const { state, today, addSleep, addNap, remove, setProfile, setSleepQuality, setTimer } = useStore();
+  const { state, today, isPast, addSleep, addNap, remove, setProfile, setSleepQuality, setTimer } = useStore();
   const toast = useToast();
   const t = targets(state);
   const last = daySleep(state, today);
@@ -25,10 +25,11 @@ export default function Sleep() {
   const napStart = state.timers.napStart;
   const naps = dayNaps(state, today);
 
-  function saveNap(start, end) {
+  // Timers always save to the real date; the quick buttons and custom times save to the day you're viewing.
+  function saveNap(start, end, date) {
     const min = spanMin(start, end);
     if (min < 5) { toast({ title: 'Too short to count as a nap', icon: 'moon' }); return; }
-    addNap({ start, end });
+    addNap({ start, end, ...(date ? { date } : {}) });
     toast({ title: `${napKind(min)} logged`, text: fmtDur(min), icon: 'moon' });
   }
 
@@ -39,7 +40,7 @@ export default function Sleep() {
     setTimer('bedStart', null);
     // A short daytime sleep is a nap, so it doesn't replace last night.
     const h = toMin(from) / 60;
-    if (span <= 180 && h >= 9 && h < 20) { saveNap(from, to); return; }
+    if (span <= 180 && h >= 9 && h < 20) { saveNap(from, to, dateKey()); return; }
     if (span < 60) { toast({ title: 'Too short to count as sleep', text: 'Bed timer cleared', icon: 'moon' }); return; }
     const sl = { date: dateKey(), bed: from, wake: to, quality: 3, buffer: buf };
     addSleep(sl);
@@ -50,7 +51,7 @@ export default function Sleep() {
   function napUp() {
     const from = hhmm(new Date(napStart));
     setTimer('napStart', null);
-    saveNap(from, nowTime());
+    saveNap(from, nowTime(), dateKey());
   }
 
   const days = lastNDays(today, 7);
@@ -73,13 +74,15 @@ export default function Sleep() {
 
   return (
     <div className="page">
-      <Header eyebrow="Sleep & rest" title="Last night" right={
-        bedStart
+      <Header eyebrow="Sleep & rest" title={isPast ? 'Night before' : 'Last night'} right={
+        isPast ? null : bedStart
           ? <button type="button" className="btn" onClick={wokeUp}>I'm awake</button>
           : <button type="button" className="btn ghost" onClick={() => { setTimer('bedStart', new Date().toISOString()); toast({ title: 'Good night', text: 'Tap “I’m awake” when you get up', icon: 'moon' }); }}>Going to bed</button>
       } />
 
-      {bedStart && <Note tone="info" icon="moon" title={`In bed since ${fmtClock(hhmm(new Date(bedStart)))}`} text={`Counting you asleep from about ${fmtClock(fromMin(new Date(bedStart).getHours() * 60 + new Date(bedStart).getMinutes() + buf))} (${buf} min to fall asleep). Tap “I'm awake” when you get up. A short daytime sleep is saved as a nap.`} />}
+      <DayBar />
+
+      {bedStart && !isPast && <Note tone="info" icon="moon" title={`In bed since ${fmtClock(hhmm(new Date(bedStart)))}`} text={`Counting you asleep from about ${fmtClock(fromMin(new Date(bedStart).getHours() * 60 + new Date(bedStart).getMinutes() + buf))} (${buf} min to fall asleep). Tap “I'm awake” when you get up. A short daytime sleep is saved as a nap.`} />}
 
       <div className="card stack">
         {editing ? (
@@ -108,8 +111,8 @@ export default function Sleep() {
       </div>
 
       <div className="card stack" style={{ gap: 10 }}>
-        <div className="between"><p className="lbl">Naps today</p><span className="sub">{naps.min ? fmtDur(naps.min) : 'None yet'}</span></div>
-        {napStart ? (
+        <div className="between"><p className="lbl">{isPast ? 'Naps that day' : 'Naps today'}</p><span className="sub">{naps.min ? fmtDur(naps.min) : 'None yet'}</span></div>
+        {napStart && !isPast ? (
           <div className="between" style={{ alignItems: 'center' }}>
             <span className="live" style={{ fontSize: 14 }}>Napping since {fmtClock(hhmm(new Date(napStart)))}</span>
             <button type="button" className="btn sm" onClick={napUp}>I'm up</button>
@@ -120,7 +123,7 @@ export default function Sleep() {
               {NAP_KINDS.map((n) => (
                 <button key={n.kind} type="button" className="seg" style={{ height: 'auto', padding: '8px 10px', textAlign: 'left' }} onClick={() => saveNap(fromMin(toMin(nowTime()) - n.min), nowTime())}>
                   <span style={{ display: 'block', fontSize: 14 }}>{n.kind} · {n.min}m</span>
-                  <span style={{ display: 'block', fontSize: 11, fontWeight: 500, color: 'var(--mut)' }}>Just woke up from one</span>
+                  <span style={{ display: 'block', fontSize: 11, fontWeight: 500, color: 'var(--mut)' }}>{isPast ? 'Add one to this day' : 'Just woke up from one'}</span>
                 </button>
               ))}
             </div>
@@ -130,7 +133,7 @@ export default function Sleep() {
             </div>
             <div className="grid2">
               <button type="button" className="btn ghost sm" onClick={() => saveNap(napFrom, napTo)}>Add {fmtDur(spanMin(napFrom, napTo))} nap</button>
-              <button type="button" className="btn ghost sm" onClick={() => { setTimer('napStart', new Date().toISOString()); toast({ title: 'Nap timer started', text: 'Tap “I’m up” when you wake', icon: 'moon' }); }}>Start nap timer</button>
+              <button type="button" className="btn ghost sm" disabled={isPast} onClick={() => { setTimer('napStart', new Date().toISOString()); toast({ title: 'Nap timer started', text: 'Tap “I’m up” when you wake', icon: 'moon' }); }}>Start nap timer</button>
             </div>
           </>
         )}

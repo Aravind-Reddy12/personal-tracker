@@ -41,7 +41,7 @@ function GoalSheet({ goal, onSave, onDelete, onClose }) {
 
 export default function Goals({ setThemePref }) {
   const store = useStore();
-  const { state, today, setWeight, setProfile, saveGoal, removeGoal } = store;
+  const { state, realToday: today, setWeight, setProfile, saveGoal, removeGoal } = store;
   const toast = useToast();
   const fileRef = useRef(null);
   const [editing, setEditing] = useState(null);
@@ -115,9 +115,9 @@ export default function Goals({ setThemePref }) {
         <div className="grid2">
           <div className="field">Weight today
             <div className="row" style={{ justifyContent: 'space-between', height: 44, borderRadius: 10, border: '1.5px solid var(--bd)', gap: 0 }}>
-              <button type="button" aria-label="Decrease weight" onClick={() => setWeight(kg - 0.1)} style={{ width: 44, height: 42, border: 0, background: 'transparent', fontSize: 20, fontWeight: 600, color: 'var(--acc)', cursor: 'pointer' }}>−</button>
+              <button type="button" aria-label="Decrease weight" onClick={() => setWeight(kg - 0.1, today)} style={{ width: 44, height: 42, border: 0, background: 'transparent', fontSize: 20, fontWeight: 600, color: 'var(--acc)', cursor: 'pointer' }}>−</button>
               <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--ink)' }}>{kg.toFixed(1)} kg</span>
-              <button type="button" aria-label="Increase weight" onClick={() => setWeight(kg + 0.1)} style={{ width: 44, height: 42, border: 0, background: 'transparent', fontSize: 20, fontWeight: 600, color: 'var(--acc)', cursor: 'pointer' }}>+</button>
+              <button type="button" aria-label="Increase weight" onClick={() => setWeight(kg + 0.1, today)} style={{ width: 44, height: 42, border: 0, background: 'transparent', fontSize: 20, fontWeight: 600, color: 'var(--acc)', cursor: 'pointer' }}>+</button>
             </div>
           </div>
           <label className="field">Height (cm)<input inputMode="numeric" value={state.profile.heightCm || ''} onChange={(e) => setProfile({ heightCm: parseInt(e.target.value.replace(/\D/g, ''), 10) || 0 })} /></label>

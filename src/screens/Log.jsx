@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../lib/store.jsx';
 import { ACTIVITIES, CHECKS, NAP_KINDS, burnKcal, dayGaming, latestWeight, targets } from '../lib/calc.js';
-import { fmtDur, nowTime, spanMin, fromMin, toMin } from '../lib/time.js';
-import { Scale, useToast } from '../ui.jsx';
+import { dateKey, fmtDur, nowTime, spanMin, fromMin, toMin } from '../lib/time.js';
+import { DayBar, Scale, useToast } from '../ui.jsx';
 
 const TYPES = ['Activity', 'Food', 'Sleep', 'Gaming', 'Rest', 'Weight'];
 const LINKS = { Food: '#/food', Sleep: '#/sleep', Weight: '#/goals' };
@@ -10,7 +10,7 @@ const RESTS = ['Full rest day', 'Active recovery (light walk, stretching)', ...N
 const napOf = (r) => NAP_KINDS.find((n) => r.startsWith(n.kind));
 
 export default function Log({ query }) {
-  const { state, today, addActivity, addGaming, addNap, addRest, setCheckin, setProfile, setTimer } = useStore();
+  const { state, today, isPast, addActivity, addGaming, addNap, addRest, setCheckin, setProfile, setTimer } = useStore();
   const toast = useToast();
   const [type, setType] = useState(TYPES.includes(query.type) ? query.type : 'Activity');
   const [kind, setKind] = useState('Badminton');
@@ -65,7 +65,7 @@ export default function Log({ query }) {
     const to = nowTime();
     setTimer('gamingStart', null);
     if (spanMin(from, to) >= 1) {
-      addGaming({ start: from, end: to });
+      addGaming({ start: from, end: to, date: dateKey() });
       toast({ title: 'Gaming session saved', text: fmtDur(spanMin(from, to)), icon: 'game' });
     }
   }
@@ -81,6 +81,8 @@ export default function Log({ query }) {
         </div>
         <button type="button" className="btn" onClick={save} disabled={!canSave}>Save</button>
       </div>
+
+      <DayBar />
 
       <div className="grid3">
         {TYPES.map((n) => (LINKS[n]
@@ -118,7 +120,7 @@ export default function Log({ query }) {
       {type === 'Gaming' && (
         <div className="card stack" style={{ gap: 14 }}>
           <p className="lbl">Gaming on laptop</p>
-          {running ? (
+          {running && !isPast ? (
             <div className="stack">
               <div className="between" style={{ alignItems: 'center' }}>
                 <span className="live" style={{ fontSize: 15 }}>Timer running</span>
@@ -132,11 +134,11 @@ export default function Log({ query }) {
                 <label className="field">Started<input type="time" value={gStart} onChange={(e) => setGStart(e.target.value)} /></label>
                 <label className="field">Stopped<input type="time" value={gEnd} onChange={(e) => setGEnd(e.target.value)} /></label>
               </div>
-              <button type="button" className="btn ghost pur block" onClick={() => { setTimer('gamingStart', new Date().toISOString()); toast({ title: 'Gaming timer started', text: `I'll nudge you at your ${fmtDur(t.gaming)} cap`, icon: 'game' }); }}>Start a live timer instead</button>
+              {!isPast && <button type="button" className="btn ghost pur block" onClick={() => { setTimer('gamingStart', new Date().toISOString()); toast({ title: 'Gaming timer started', text: `I'll nudge you at your ${fmtDur(t.gaming)} cap`, icon: 'game' }); }}>Start a live timer instead</button>}
             </>
           )}
           <p style={{ fontSize: 13, lineHeight: 1.45, color: 'var(--mut)' }}>
-            {fmtDur(gamingToday)} today, cap {fmtDur(t.gaming)}. Gaming after 11 pm pushes your bedtime and lowers tomorrow's Mind score.
+            {fmtDur(gamingToday)} {isPast ? 'that day' : 'today'}, cap {fmtDur(t.gaming)}. Gaming after 11 pm pushes your bedtime and lowers tomorrow's Mind score.
           </p>
         </div>
       )}

@@ -8,7 +8,7 @@ const x = (i, n) => 12 + (i * (W - 24)) / Math.max(1, n - 1);
 const y = (v) => 125 - (Math.max(20, Math.min(100, v)) - 20) * 1.25; // 20..100 -> 125..25
 
 export default function Insights() {
-  const { state, today } = useStore();
+  const { state, realToday: today } = useStore();
   const [range, setRange] = useState('Week');
   const series = scoreSeries(state, today, range);
   const n = series.length;

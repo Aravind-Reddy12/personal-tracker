@@ -1,5 +1,5 @@
 // All app data lives in one object in localStorage on this device. No server, no account.
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, dateKey, nowTime, spanMin } from './time.js';
 import { asleepMin, burnKcal, napKind } from './calc.js';
 import { FOODS } from './foods.js';
@@ -67,6 +67,13 @@ function syncTargets(s) {
 export function StoreProvider({ children }) {
   const [state, setState] = useState(() => syncTargets(load()));
   const [today, setToday] = useState(dateKey());
+  // The day you are looking at and logging to. Null means today; past days can be picked to fill in or fix.
+  const [viewDay, setViewDay] = useState(null);
+  const day = viewDay && viewDay < today ? viewDay : today;
+  const dayRef = useRef(day);
+  dayRef.current = day;
+  // A time for something logged on a past day: now if it's today, else midday-ish default.
+  const at = () => (dayRef.current === dateKey() ? nowTime() : '12:00');
 
   useEffect(() => {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage full or blocked */ }
@@ -89,9 +96,9 @@ export function StoreProvider({ children }) {
       profile: { ...s.profile, name, heightCm, startKg: kg },
       weights: [...s.weights.filter((w) => w.date !== dateKey()), { date: dateKey(), kg }],
     })),
-    setWeight: (kg, date = dateKey()) => update((s) => ({ ...s, weights: [...s.weights.filter((w) => w.date !== date), { date, kg: Math.round(kg * 10) / 10 }] })),
-    addActivity: (a) => update((s) => ({ ...s, activities: [...s.activities, { id: uid(), date: dateKey(), time: nowTime(), ...a }] })),
-    addFood: (f) => update((s) => ({ ...s, foods: [...s.foods, { id: uid(), date: dateKey(), time: nowTime(), qty: 1, ...f }] })),
+    setWeight: (kg, date = dayRef.current) => update((s) => ({ ...s, weights: [...s.weights.filter((w) => w.date !== date), { date, kg: Math.round(kg * 10) / 10 }] })),
+    addActivity: (a) => update((s) => ({ ...s, activities: [...s.activities, { id: uid(), date: dayRef.current, time: at(), ...a }] })),
+    addFood: (f) => update((s) => ({ ...s, foods: [...s.foods, { id: uid(), date: dayRef.current, time: at(), qty: 1, ...f }] })),
     setFoodQty: (id, qty) => update((s) => ({ ...s, foods: qty <= 0 ? s.foods.filter((x) => x.id !== id) : s.foods.map((x) => (x.id === id ? { ...x, qty } : x)) })),
     addCustomFood: (f) => update((s) => ({ ...s, customFoods: [{ ...f, custom: true }, ...s.customFoods.filter((x) => x.n !== f.n)] })),
     // One night per date. `buffer` is the time it took to fall asleep, so `min` is time asleep.
@@ -101,7 +108,7 @@ export function StoreProvider({ children }) {
     }),
     addNap: (n) => update((s) => {
       const min = n.min ?? spanMin(n.start, n.end);
-      return { ...s, naps: [...(s.naps || []), { id: uid(), date: dateKey(), kind: napKind(min), ...n, min }] };
+      return { ...s, naps: [...(s.naps || []), { id: uid(), date: dayRef.current, kind: napKind(min), ...n, min }] };
     }),
     setDayMode: (date, mode) => update((s) => {
       const d = { ...(s.workDays[date] || { breaks: [], water: 0 }) };
@@ -109,9 +116,10 @@ export function StoreProvider({ children }) {
       return { ...s, workDays: { ...s.workDays, [date]: d } };
     }),
     setSleepQuality: (date, quality) => update((s) => ({ ...s, sleeps: s.sleeps.map((x) => (x.date === date ? { ...x, quality } : x)) })),
-    addGaming: (g) => update((s) => ({ ...s, gaming: [...s.gaming, { id: uid(), date: dateKey(), ...g, min: spanMin(g.start, g.end) }] })),
-    addRest: (kind) => update((s) => ({ ...s, rests: [...s.rests, { id: uid(), date: dateKey(), time: nowTime(), kind }] })),
+    addGaming: (g) => update((s) => ({ ...s, gaming: [...s.gaming, { id: uid(), date: dayRef.current, ...g, min: spanMin(g.start, g.end) }] })),
+    addRest: (kind) => update((s) => ({ ...s, rests: [...s.rests, { id: uid(), date: dayRef.current, time: at(), kind }] })),
     setCheckin: (date, k, v) => update((s) => ({ ...s, checkins: { ...s.checkins, [date]: { ...s.checkins[date], [k]: v } } })),
+    setViewDay,
     remove: (list, id) => update((s) => ({ ...s, [list]: s[list].filter((x) => x.id !== id) })),
     setWork: (w) => update((s) => ({ ...s, work: { ...s.work, ...w } })),
     logBreak: (date = dateKey()) => update((s) => {
@@ -129,7 +137,8 @@ export function StoreProvider({ children }) {
     reset: () => setState(syncTargets(emptyState())),
   }), [update]);
 
-  const value = useMemo(() => ({ state, today, ...actions }), [state, today, actions]);
+  // `today` is the day being viewed (so every screen shows and logs to it); `realToday` is the calendar date.
+  const value = useMemo(() => ({ state, today: day, realToday: today, isPast: day !== today, ...actions }), [state, day, today, actions]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

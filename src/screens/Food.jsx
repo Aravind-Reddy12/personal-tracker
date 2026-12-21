@@ -3,7 +3,7 @@ import { useStore } from '../lib/store.jsx';
 import { dayFood, targets } from '../lib/calc.js';
 import { searchFoods } from '../lib/foods.js';
 import { fmtInt, nowTime, toMin } from '../lib/time.js';
-import { Bar, Header, Icon, Sheet, useToast } from '../ui.jsx';
+import { Bar, DayBar, Header, Icon, Sheet, useToast } from '../ui.jsx';
 
 const MEALS = ['Breakfast', 'Lunch', 'Snacks', 'Dinner'];
 
@@ -35,7 +35,8 @@ export default function Food() {
 
   return (
     <div className="page">
-      <Header eyebrow="Food · today" title="Calories & meals" />
+      <Header eyebrow="Food" title="Calories & meals" />
+      <DayBar />
 
       <div className="card stack">
         <div className="between">
