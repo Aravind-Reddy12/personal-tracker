@@ -35,6 +35,7 @@ h1, h2 { margin: 0; }
 .between { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.grid5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .grid7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 
 .lbl { font-size: 13px; font-weight: 600; color: var(--mut); }
@@ -67,6 +68,10 @@ h1, h2 { margin: 0; }
 
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--mut); min-width: 0; }
 .field input, .field select { height: 44px; border-radius: 10px; border: 1.5px solid var(--bd); padding: 0 12px; font-weight: 600; font-size: 16px; color: var(--ink); background: transparent; width: 100%; min-width: 0; }
+/* iOS Safari gives time and date inputs a fixed native width that spills out of the grid. */
+.field input[type=time], .field input[type=date] { -webkit-appearance: none; appearance: none; display: block; max-width: 100%; text-align: left; line-height: 40px; }
+.field input::-webkit-date-and-time-value { text-align: left; margin: 0; }
+.field input::-webkit-datetime-edit { padding: 0; }
 .field input:focus, .field select:focus { outline: 2px solid var(--acc); outline-offset: 1px; }
 .search:focus-within { outline: 2px solid var(--acc); outline-offset: 1px; }
 .search input:focus { outline: none; }

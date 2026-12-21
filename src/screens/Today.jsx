@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../lib/store.jsx';
 import {
-  advice, bodyLabel, bodyScore, dayActivity, dayFood, dayGaming, daySleep, mindLabel, mindScore, targets, workDay,
+  MODE_LABEL, advice, bodyLabel, bodyScore, dayActivity, dayFood, dayGaming, dayNaps, daySleep, isWorkMode, mindLabel, mindScore, targets, workDay,
 } from '../lib/calc.js';
 import { fmtClock, fmtDur, fmtInt, fmtLongDate, greeting, nowTime, toMin } from '../lib/time.js';
 import { Bar, Icon, Ring, Note } from '../ui.jsx';
@@ -17,6 +17,7 @@ export default function Today({ theme, flipTheme }) {
   const act = dayActivity(state, today);
   const sleep = daySleep(state, today);
   const game = dayGaming(state, today);
+  const naps = dayNaps(state, today);
   const work = workDay(state, today, toMin(nowTime()));
   const name = state.profile.name;
 
@@ -26,11 +27,12 @@ export default function Today({ theme, flipTheme }) {
       id: l[0].id, meal: true, t: l[0].time, c: 'var(--warn)', what: l.map((f) => (f.qty !== 1 ? `${f.n} ×${f.qty}` : f.n)).join(', '), v: `${fmtInt(l.reduce((a, f) => a + f.k * f.qty, 0))} kcal`,
     })),
     ...game.items.map((g) => ({ id: g.id, list: 'gaming', t: g.start, c: 'var(--pur)', what: 'Gaming on laptop', v: fmtDur(g.min) })),
+    ...naps.items.map((n) => ({ id: n.id, list: 'naps', t: n.start || '12:00', c: 'var(--b1)', what: n.kind, v: fmtDur(n.min) })),
     ...state.rests.filter((r) => r.date === today).map((r) => ({ id: r.id, list: 'rests', t: r.time, c: 'var(--accLight)', what: r.kind, v: 'Rest' })),
   ].sort((a, b) => a.t.localeCompare(b.t));
 
   const actNames = [...new Set(act.items.map((a) => a.kind.toLowerCase()))];
-  const sleepDiff = sleep ? t.sleep - sleep.min : 0;
+  const sleepDiff = sleep ? t.sleep - sleep.min - naps.min : 0;
 
   return (
     <div className="page">
@@ -83,7 +85,7 @@ export default function Today({ theme, flipTheme }) {
         </a>
         <a href="#/sleep" className="card stack" style={{ textDecoration: 'none', color: 'var(--ink)', gap: 4 }}>
           <p className="lbl">Slept</p>
-          <p className="big" style={{ fontSize: 22 }}>{sleep ? fmtDur(sleep.min) : '–'}</p>
+          <p className="big" style={{ fontSize: 22 }}>{sleep ? fmtDur(sleep.min) : '–'}{naps.min ? <span className="unit"> + {fmtDur(naps.min)} nap</span> : null}</p>
           {sleep ? <span className={sleepDiff > 0 ? 'sub warn-t' : 'sub ok-t'}>{sleepDiff > 0 ? `${fmtDur(sleepDiff)} under goal` : 'Goal met'}</span> : <span className="sub">Log last night</span>}
         </a>
         <a href="#/log?type=Gaming" className="card stack" style={{ textDecoration: 'none', color: 'var(--ink)', gap: 4 }}>
@@ -97,8 +99,8 @@ export default function Today({ theme, flipTheme }) {
       <a href="#/work" className="card row" style={{ textDecoration: 'none', color: 'var(--ink)', gap: 12 }}>
         <div style={{ width: 44, height: 44, borderRadius: 14, background: 'var(--accSoft)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Icon name="bag" color="var(--acc)" /></div>
         <div style={{ flex: 1 }}>
-          {work.mode === 'Off'
-            ? <><p style={{ fontSize: 14, fontWeight: 700 }}>Day off</p><p className="sub">No desk nudges today. Work and desk settings</p></>
+          {!isWorkMode(work.mode)
+            ? <><p style={{ fontSize: 14, fontWeight: 700 }}>{MODE_LABEL[work.mode]}</p><p className="sub">No desk nudges today. Tap to change the day or plan leave</p></>
             : <><p style={{ fontSize: 14, fontWeight: 700 }}>{work.mode === 'WFH' ? 'Work from home' : 'Office day'} · sat {fmtDur(work.sitting)}</p>
               <p className="sub">{work.breaks} of {work.breaksGoal} move breaks taken. {work.mode === 'Office' ? `${state.work.week[4] === 'WFH' ? 'Friday is WFH.' : ''}` : 'Get a longer walk in at lunch.'}</p></>}
         </div>

@@ -2,7 +2,7 @@
 // They run while the app is open. If notifications are allowed they also show as system
 // notifications when the tab is in the background.
 import { useEffect, useRef } from 'react';
-import { bedtimeTarget, dayGaming, targets, workDay } from './calc.js';
+import { bedtimeTarget, dayGaming, isWorkMode, targets, workDay } from './calc.js';
 import { dateKey, fmtClock, fmtDur, nowTime, toMin } from './time.js';
 
 function notify(title, body) {
@@ -37,7 +37,7 @@ export function useNudges(state, { toast, logBreak, addWater }) {
       const w = workDay(s, today, now);
       const tg = s.work.toggles;
 
-      if (w.mode !== 'Off' && w.inHours) {
+      if (isWorkMode(w.mode) && w.inHours) {
         const quiet = w.mode === 'WFH' && tg.quietFri;
         const sinceBreak = now - w.lastBreak;
         const every = quiet ? 90 : 60;

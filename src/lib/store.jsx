@@ -1,7 +1,7 @@
 // All app data lives in one object in localStorage on this device. No server, no account.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { addDays, dateKey, nowTime, spanMin } from './time.js';
-import { burnKcal } from './calc.js';
+import { asleepMin, burnKcal, napKind } from './calc.js';
 import { FOODS } from './foods.js';
 
 const KEY = 'personal-tracker:v1';
@@ -12,12 +12,13 @@ export function emptyState() {
   return {
     version: 1,
     onboarded: false,
-    profile: { name: '', heightCm: 175, startKg: 70, theme: 'system', targets: {} },
+    profile: { name: '', heightCm: 175, startKg: 70, theme: 'system', targets: {}, sleepBuffer: 15, showMoreChecks: false },
     weights: [],
     activities: [],
     foods: [],
     customFoods: [],
     sleeps: [],
+    naps: [],
     gaming: [],
     rests: [],
     checkins: {},
@@ -35,7 +36,7 @@ export function emptyState() {
       { id: uid(), kind: 'gaming', target: 120 },
       { id: uid(), kind: 'protein', target: 110 },
     ],
-    timers: { gamingStart: null, bedStart: null },
+    timers: { gamingStart: null, bedStart: null, napStart: null },
   };
 }
 
@@ -93,7 +94,20 @@ export function StoreProvider({ children }) {
     addFood: (f) => update((s) => ({ ...s, foods: [...s.foods, { id: uid(), date: dateKey(), time: nowTime(), qty: 1, ...f }] })),
     setFoodQty: (id, qty) => update((s) => ({ ...s, foods: qty <= 0 ? s.foods.filter((x) => x.id !== id) : s.foods.map((x) => (x.id === id ? { ...x, qty } : x)) })),
     addCustomFood: (f) => update((s) => ({ ...s, customFoods: [{ ...f, custom: true }, ...s.customFoods.filter((x) => x.n !== f.n)] })),
-    addSleep: (sl) => update((s) => ({ ...s, sleeps: [...s.sleeps.filter((x) => x.date !== sl.date), { id: uid(), ...sl, min: spanMin(sl.bed, sl.wake) }] })),
+    // One night per date. `buffer` is the time it took to fall asleep, so `min` is time asleep.
+    addSleep: (sl) => update((s) => {
+      const buffer = sl.buffer ?? s.profile.sleepBuffer ?? 15;
+      return { ...s, sleeps: [...s.sleeps.filter((x) => x.date !== sl.date), { id: uid(), ...sl, buffer, min: asleepMin(sl.bed, sl.wake, buffer) }] };
+    }),
+    addNap: (n) => update((s) => {
+      const min = n.min ?? spanMin(n.start, n.end);
+      return { ...s, naps: [...(s.naps || []), { id: uid(), date: dateKey(), kind: napKind(min), ...n, min }] };
+    }),
+    setDayMode: (date, mode) => update((s) => {
+      const d = { ...(s.workDays[date] || { breaks: [], water: 0 }) };
+      if (mode) d.mode = mode; else delete d.mode;
+      return { ...s, workDays: { ...s.workDays, [date]: d } };
+    }),
     setSleepQuality: (date, quality) => update((s) => ({ ...s, sleeps: s.sleeps.map((x) => (x.date === date ? { ...x, quality } : x)) })),
     addGaming: (g) => update((s) => ({ ...s, gaming: [...s.gaming, { id: uid(), date: dateKey(), ...g, min: spanMin(g.start, g.end) }] })),
     addRest: (kind) => update((s) => ({ ...s, rests: [...s.rests, { id: uid(), date: dateKey(), time: nowTime(), kind }] })),
@@ -129,7 +143,7 @@ export function demoState(base = emptyState()) {
   const pick = (n) => FOODS.find((f) => f.n === n);
   const meal = (date, m, time, names) => names.forEach((n) => { const f = pick(n); if (f) s.foods.push({ id: uid(), date, time, meal: m, qty: 1, ...f }); });
   const plan = ['Badminton', 'Gym', 'Walking', 'Badminton', null, 'Gym', 'Badminton'];
-  s.activities = []; s.foods = []; s.sleeps = []; s.gaming = []; s.rests = []; s.checkins = {}; s.workDays = {}; s.weights = [];
+  s.activities = []; s.foods = []; s.sleeps = []; s.gaming = []; s.rests = []; s.checkins = {}; s.workDays = {}; s.naps = []; s.weights = [];
   for (let i = 13; i >= 0; i -= 1) {
     const d = addDays(today, -i);
     const kind = plan[i % 7];
@@ -152,6 +166,7 @@ export function demoState(base = emptyState()) {
     s.gaming.push({ id: uid(), date: d, start: '21:00', end: `${String(Math.floor((21 * 60 + gMin) / 60) % 24).padStart(2, '0')}:${String((21 * 60 + gMin) % 60).padStart(2, '0')}`, min: gMin });
     s.checkins[d] = { Mood: [3, 4, 3, 2, 4, 3, 3][i % 7], Energy: [3, 3, 4, 2, 3, 4, 2][i % 7], Soreness: [2, 3, 2, 4, 1, 2, 4][i % 7], 'Work stress': [3, 4, 3, 4, 2, 2, 4][i % 7] };
     s.workDays[d] = { breaks: ['10:40', '12:10', '15:20', '16:50', '17:40'].slice(0, 3 + (i % 3)), water: 4 + (i % 4) };
+    if (i % 4 === 1) s.naps.push({ id: uid(), date: d, kind: 'Power nap', start: '14:10', end: '14:30', min: 20 });
     if (i % 3 === 0) s.weights.push({ date: d, kg: Math.round((kg + i * 0.09) * 10) / 10 });
   }
   // Nothing in the future for today.

@@ -1,14 +1,14 @@
 // Weekly and monthly summaries, goal progress and the "patterns we noticed" list.
 import {
   ACTIVITIES, bodyScore, mindScore, dayActivity, dayFood, daySleep, dayGaming, targets,
-  latestWeight, workDay, workMode,
+  latestWeight, workDay, workMode, isWorkMode,
 } from './calc.js';
 import { addDays, fmtDur, lastNDays, toMin, weekdayIndex, weekdayShort, fmtInt } from './time.js';
 
 const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 
 export function hasAnyLog(state, d) {
-  return [state.activities, state.foods, state.sleeps, state.gaming, state.rests].some((l) => l.some((x) => x.date === d)) || !!state.checkins[d];
+  return [state.activities, state.foods, state.sleeps, state.naps || [], state.gaming, state.rests].some((l) => l.some((x) => x.date === d)) || !!state.checkins[d];
 }
 
 export function loggingStreak(state, today) {
@@ -91,7 +91,7 @@ export function patterns(state, today) {
   }
 
   // Desk breaks.
-  const office = days.slice(-7).filter((d) => workMode(state, d) !== 'Off' && state.workDays[d]);
+  const office = days.slice(-7).filter((d) => isWorkMode(workMode(state, d)) && state.workDays[d]);
   if (office.length >= 2) {
     const a = avg(office.map((d) => workDay(state, d).breaks));
     out.push({ tone: a >= 5 ? 'good' : 'warn', t: `You take about ${a.toFixed(1)} move breaks per work day.${a < 5 ? ' Aim for one every hour.' : ''}` });

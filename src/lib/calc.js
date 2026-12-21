@@ -86,6 +86,45 @@ export function dayGaming(state, date) {
   return { items, min, late };
 }
 
+/** Naps logged on this date (power naps, short naps). */
+export function dayNaps(state, date) {
+  const items = onDay(state.naps || [], date);
+  return { items, min: items.reduce((a, x) => a + x.min, 0) };
+}
+
+export const NAP_KINDS = [
+  { kind: 'Power nap', min: 20, hint: '10-20 min, wakes you up fresh' },
+  { kind: 'Short nap', min: 45, hint: '30-60 min' },
+];
+
+/** Name a nap by its length: up to 30 min is a power nap. */
+export const napKind = (min) => (min <= 30 ? 'Power nap' : min <= 60 ? 'Short nap' : 'Long nap');
+
+/** Minutes it usually takes to fall asleep after going to bed (set on the Sleep screen). */
+export const sleepBuffer = (state) => state.profile.sleepBuffer ?? 15;
+
+/** Minutes actually asleep: time in bed minus the time it took to fall asleep. */
+export const asleepMin = (bed, wake, buffer = 0) => Math.max(0, spanMin(bed, wake) - buffer);
+
+/**
+ * Daily check-in questions, grouped into Body and Mind. `core` ones always show, the rest sit
+ * under "More". `good` says which end of the 1-5 scale is the good one.
+ */
+export const CHECKS = [
+  { k: 'Energy', g: 'Body', core: true, good: 'high' },
+  { k: 'Soreness', g: 'Body', core: true, good: 'low' },
+  { k: 'Back & neck', g: 'Body', good: 'low', hint: 'stiffness from sitting' },
+  { k: 'Eye strain', g: 'Body', good: 'low', hint: 'tired, dry eyes' },
+  { k: 'Digestion', g: 'Body', good: 'high', hint: 'light, no bloating' },
+  { k: 'Hydration', g: 'Body', good: 'high', hint: 'how well you drank' },
+  { k: 'Mood', g: 'Mind', core: true, good: 'high' },
+  { k: 'Work stress', g: 'Mind', core: true, good: 'low', work: true },
+  { k: 'Focus', g: 'Mind', good: 'high', hint: 'could concentrate' },
+  { k: 'Calm', g: 'Mind', good: 'high', hint: '1 is anxious, 5 relaxed' },
+  { k: 'Motivation', g: 'Mind', good: 'high', hint: 'drive to get things done' },
+  { k: 'Social', g: 'Mind', good: 'high', hint: 'time with friends or family' },
+];
+
 export const isRestDay = (state, date) => onDay(state.rests, date).some((r) => r.kind === 'Full rest day');
 
 /** Consecutive days ending at `date` with a real workout and no logged rest day. */
@@ -119,6 +158,12 @@ export function bodyScore(state, date) {
   if (s?.quality) v += (s.quality - 3) * 3;
   if (ci.Energy) v += (ci.Energy - 3) * 4;
   if (ci.Soreness) v -= (ci.Soreness - 1) * 4;
+  if (ci['Back & neck']) v -= (ci['Back & neck'] - 1) * 2;
+  if (ci['Eye strain']) v -= (ci['Eye strain'] - 1) * 1.5;
+  if (ci.Digestion) v += (ci.Digestion - 3) * 2;
+  if (ci.Hydration) v += (ci.Hydration - 3) * 2;
+  const nap = dayNaps(state, date).min;
+  if (nap >= 10) v += Math.min(5, nap / 6);
   const load3 = [0, -1, -2].reduce((a, i) => a + dayActivity(state, addDays(date, i)).load, 0);
   v -= Math.min(20, Math.max(0, load3 - 120) / 6);
   const streak = trainingStreak(state, date);
@@ -142,6 +187,12 @@ export function mindScore(state, date) {
   if (ci.Mood) v += (ci.Mood - 3) * 6;
   if (ci.Energy) v += (ci.Energy - 3) * 3;
   if (ci['Work stress']) v -= (ci['Work stress'] - 3) * 5;
+  if (ci.Focus) v += (ci.Focus - 3) * 3;
+  if (ci.Calm) v += (ci.Calm - 3) * 4;
+  if (ci.Motivation) v += (ci.Motivation - 3) * 2;
+  if (ci.Social) v += (ci.Social - 3) * 2;
+  const nap = dayNaps(state, date).min;
+  if (nap >= 10) v += Math.min(6, nap / 4);
   const g = dayGaming(state, date);
   if (g.min > t.gaming) v -= Math.min(20, (g.min - t.gaming) / 6);
   if (dayGaming(state, addDays(date, -1)).late) v -= 5;
@@ -152,7 +203,8 @@ export function mindScore(state, date) {
 export function bodyLabel(state, date, score) {
   const load3 = [0, -1, -2].reduce((a, i) => a + dayActivity(state, addDays(date, i)).load, 0);
   if (score >= 75) return 'Fresh, ready to train';
-  if (score >= 60) return load3 >= 120 ? 'High load, recovering' : 'Doing okay';
+  const ci = state.checkins[date] || {};
+  if (score >= 60) return load3 >= 120 ? 'High load, recovering' : ci['Back & neck'] >= 4 ? 'Okay, stiff back and neck' : 'Doing okay';
   if (score >= 45) return 'Tired, go easy today';
   return 'Worn out, needs rest';
 }
@@ -166,6 +218,8 @@ export function mindLabel(state, date, score) {
   const ci = state.checkins[date] || {};
   if (ci['Work stress'] >= 4) reasons.push('work stress');
   if (ci.Mood && ci.Mood <= 2) reasons.push('low mood');
+  if (ci.Calm && ci.Calm <= 2) reasons.push('feeling anxious');
+  if (ci.Focus && ci.Focus <= 2) reasons.push('low focus');
   if (score >= 75) return 'Clear and calm';
   if (!reasons.length) return score >= 60 ? 'Steady' : 'A bit drained';
   const text = reasons.join(', ');
@@ -176,7 +230,7 @@ export function mindLabel(state, date, score) {
 export function bedtimeTarget(state, date) {
   const recent = lastNDays(date, 7).map((d) => daySleep(state, d)).filter(Boolean);
   const wake = recent.length ? recent.reduce((a, s) => a + toMin(s.wake), 0) / recent.length : 7 * 60;
-  const bed = wake - targets(state).sleep;
+  const bed = wake - targets(state).sleep - sleepBuffer(state);
   return fromMin(Math.round(bed / 15) * 15);
 }
 
@@ -225,10 +279,23 @@ export function fmtBed(hhmm) {
 
 // ---- work and desk time ----
 export const WORK_MODES = ['Office', 'WFH', 'Off'];
+/** What a single day can be switched to, over the weekly pattern. */
+export const DAY_MODES = ['Office', 'WFH', 'Leave'];
 
+/** The usual mode for this weekday (from "My work week"). */
+export const weekMode = (state, date) => state.work.week[weekdayIndex(date)] || 'Off';
+
+/** This date's mode: a one-off change (like Leave) wins over the weekly pattern. */
 export function workMode(state, date) {
-  return state.work.week[weekdayIndex(date)] || 'Off';
+  return state.workDays[date]?.mode || weekMode(state, date);
 }
+
+export const isWorkMode = (mode) => mode === 'Office' || mode === 'WFH';
+
+export const MODE_LABEL = { Office: 'Office day', WFH: 'Work from home', Off: 'Day off', Leave: 'On leave' };
+
+/** Leave days taken in the calendar year of `date`. */
+export const leaveDays = (state, date) => Object.keys(state.workDays).filter((d) => d.slice(0, 4) === date.slice(0, 4) && state.workDays[d].mode === 'Leave').sort();
 
 /**
  * Desk-time estimate for a work day, from your work hours and the move breaks you tapped.
@@ -244,7 +311,7 @@ export function workDay(state, date, nowMin) {
   const until = nowMin === undefined ? end : Math.min(Math.max(nowMin, start), end);
   const elapsed = Math.max(0, until - start);
   const lunch = until > toMin('13:30') ? 45 : 0;
-  const sitting = mode === 'Off' ? 0 : Math.max(0, elapsed - lunch - breaks.length * 5);
+  const sitting = !isWorkMode(mode) ? 0 : Math.max(0, elapsed - lunch - breaks.length * 5);
   const hours = Math.max(1, Math.round(total / 60));
   const breaksGoal = Math.max(1, hours - 2);
   // Hour strip: 'sat' (whole hour seated), 'moved' (break taken), 'future'.

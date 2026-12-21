@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../lib/store.jsx';
-import { ACTIVITIES, burnKcal, dayGaming, latestWeight, targets } from '../lib/calc.js';
+import { ACTIVITIES, CHECKS, NAP_KINDS, burnKcal, dayGaming, latestWeight, targets } from '../lib/calc.js';
 import { fmtDur, nowTime, spanMin, fromMin, toMin } from '../lib/time.js';
 import { Scale, useToast } from '../ui.jsx';
 
 const TYPES = ['Activity', 'Food', 'Sleep', 'Gaming', 'Rest', 'Weight'];
 const LINKS = { Food: '#/food', Sleep: '#/sleep', Weight: '#/goals' };
-const RESTS = ['Full rest day', 'Active recovery (light walk, stretching)', 'Nap, 20 min'];
+const RESTS = ['Full rest day', 'Active recovery (light walk, stretching)', ...NAP_KINDS.map((n) => `${n.kind}, ${n.min} min`)];
+const napOf = (r) => NAP_KINDS.find((n) => r.startsWith(n.kind));
 
 export default function Log({ query }) {
-  const { state, today, addActivity, addGaming, addRest, setCheckin, setTimer } = useStore();
+  const { state, today, addActivity, addGaming, addNap, addRest, setCheckin, setProfile, setTimer } = useStore();
   const toast = useToast();
   const [type, setType] = useState(TYPES.includes(query.type) ? query.type : 'Activity');
   const [kind, setKind] = useState('Badminton');
@@ -35,7 +36,8 @@ export default function Log({ query }) {
   const ci = state.checkins[today] || {};
   const t = targets(state);
   const gamingToday = dayGaming(state, today).min;
-  const checks = ['Mood', 'Energy', 'Soreness', ...(state.work.toggles.stress ? ['Work stress'] : [])];
+  const more = !!state.profile.showMoreChecks;
+  const checks = CHECKS.filter((c) => (!c.work || state.work.toggles.stress) && (more || c.core));
 
   const canSave = (type === 'Activity' && mins > 0) || (type === 'Gaming' && spanMin(gStart, gEnd) > 0) || type === 'Rest';
 
@@ -46,6 +48,10 @@ export default function Log({ query }) {
     } else if (type === 'Gaming') {
       addGaming({ start: gStart, end: gEnd });
       toast({ title: 'Gaming logged', text: fmtDur(spanMin(gStart, gEnd)), icon: 'game' });
+    } else if (type === 'Rest' && napOf(rest)) {
+      const n = napOf(rest);
+      addNap({ start: fromMin(toMin(nowTime()) - n.min), end: nowTime(), kind: n.kind });
+      toast({ title: `${n.kind} logged`, text: `${n.min} min`, icon: 'moon' });
     } else if (type === 'Rest') {
       addRest(rest);
       toast({ title: 'Rest logged', text: rest, icon: 'moon' });
@@ -146,8 +152,19 @@ export default function Log({ query }) {
 
       <div className="card stack" style={{ gap: 10 }}>
         <div className="between"><p className="lbl">Daily check-in</p><span className="sub">{Object.keys(ci).length ? 'Saved' : '10 seconds'}</span></div>
-        {checks.map((n) => <Scale key={n} label={n} value={ci[n]} onPick={(v) => setCheckin(today, n, v)} />)}
-        <p className="sub">1 is low, 5 is high. For soreness and work stress, 5 means a lot.</p>
+        {['Body', 'Mind'].map((g) => (
+          <div key={g} className="stack" style={{ gap: 8 }}>
+            <p className="lbl sm" style={{ textTransform: 'uppercase', letterSpacing: '.06em' }}>{g}</p>
+            {checks.filter((c) => c.g === g).map((c) => (
+              <div key={c.k} className="stack" style={{ gap: 2 }}>
+                <Scale label={c.k} labelWidth={86} value={ci[c.k]} onPick={(v) => setCheckin(today, c.k, v)} />
+                {more && c.hint && <span className="sub" style={{ fontSize: 11, paddingLeft: 2 }}>{c.hint}</span>}
+              </div>
+            ))}
+          </div>
+        ))}
+        <button type="button" className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setProfile({ showMoreChecks: !more })}>{more ? 'Show fewer questions' : 'More questions: back & neck, eye strain, focus, calm…'}</button>
+        <p className="sub">1 is low, 5 is high. For soreness, back &amp; neck, eye strain and work stress, 5 means a lot.</p>
       </div>
     </div>
   );
