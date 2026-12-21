@@ -1,15 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../lib/store.jsx';
-import { ACTIVITIES, burnKcal, dayGaming, latestWeight, targets } from '../lib/calc.js';
-import { fmtDur, nowTime, spanMin, fromMin, toMin } from '../lib/time.js';
-import { Scale, useToast } from '../ui.jsx';
+import { ACTIVITIES, CHECKS, NAP_KINDS, burnKcal, dayGaming, latestWeight, targets } from '../lib/calc.js';
+import { dateKey, fmtDur, nowTime, spanMin, fromMin, toMin } from '../lib/time.js';
+import { DayBar, Scale, useToast } from '../ui.jsx';
 
 const TYPES = ['Activity', 'Food', 'Sleep', 'Gaming', 'Rest', 'Weight'];
 const LINKS = { Food: '#/food', Sleep: '#/sleep', Weight: '#/goals' };
-const RESTS = ['Full rest day', 'Active recovery (light walk, stretching)', 'Nap, 20 min'];
+const RESTS = ['Full rest day', 'Active recovery (light walk, stretching)', ...NAP_KINDS.map((n) => `${n.kind}, ${n.min} min`)];
+const napOf = (r) => NAP_KINDS.find((n) => r.startsWith(n.kind));
 
 export default function Log({ query }) {
-  const { state, today, addActivity, addGaming, addRest, setCheckin, setTimer } = useStore();
+  const { state, today, isPast, addActivity, addGaming, addNap, addRest, setCheckin, setProfile, setTimer } = useStore();
   const toast = useToast();
   const [type, setType] = useState(TYPES.includes(query.type) ? query.type : 'Activity');
   const [kind, setKind] = useState('Badminton');
@@ -22,6 +23,8 @@ export default function Log({ query }) {
   const [, setNow] = useState(0);
 
   useEffect(() => { if (TYPES.includes(query.type)) setType(query.type); }, [query.type]);
+  const checkinRef = useRef(null);
+  useEffect(() => { if (query.focus === 'checkin') setTimeout(() => checkinRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); }, [query.focus]);
   const running = state.timers.gamingStart;
   useEffect(() => {
     if (!running) return undefined;
@@ -35,7 +38,8 @@ export default function Log({ query }) {
   const ci = state.checkins[today] || {};
   const t = targets(state);
   const gamingToday = dayGaming(state, today).min;
-  const checks = ['Mood', 'Energy', 'Soreness', ...(state.work.toggles.stress ? ['Work stress'] : [])];
+  const more = !!state.profile.showMoreChecks;
+  const checks = CHECKS.filter((c) => (!c.work || state.work.toggles.stress) && (more || c.core));
 
   const canSave = (type === 'Activity' && mins > 0) || (type === 'Gaming' && spanMin(gStart, gEnd) > 0) || type === 'Rest';
 
@@ -46,6 +50,10 @@ export default function Log({ query }) {
     } else if (type === 'Gaming') {
       addGaming({ start: gStart, end: gEnd });
       toast({ title: 'Gaming logged', text: fmtDur(spanMin(gStart, gEnd)), icon: 'game' });
+    } else if (type === 'Rest' && napOf(rest)) {
+      const n = napOf(rest);
+      addNap({ start: fromMin(toMin(nowTime()) - n.min), end: nowTime(), kind: n.kind });
+      toast({ title: `${n.kind} logged`, text: `${n.min} min`, icon: 'moon' });
     } else if (type === 'Rest') {
       addRest(rest);
       toast({ title: 'Rest logged', text: rest, icon: 'moon' });
@@ -59,7 +67,7 @@ export default function Log({ query }) {
     const to = nowTime();
     setTimer('gamingStart', null);
     if (spanMin(from, to) >= 1) {
-      addGaming({ start: from, end: to });
+      addGaming({ start: from, end: to, date: dateKey() });
       toast({ title: 'Gaming session saved', text: fmtDur(spanMin(from, to)), icon: 'game' });
     }
   }
@@ -75,6 +83,8 @@ export default function Log({ query }) {
         </div>
         <button type="button" className="btn" onClick={save} disabled={!canSave}>Save</button>
       </div>
+
+      <DayBar />
 
       <div className="grid3">
         {TYPES.map((n) => (LINKS[n]
@@ -94,6 +104,11 @@ export default function Log({ query }) {
             <label className="field">Duration (min)<input value={min} onChange={(e) => setMin(e.target.value.replace(/\D/g, ''))} inputMode="numeric" /></label>
             <label className="field">Start time<input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></label>
           </div>
+          <div className="chips" style={{ marginTop: -6 }}>
+            {['30', '45', '60', '90', '120'].map((n) => (
+              <button key={n} type="button" className={`chip${min === n ? ' on' : ''}`} style={{ minHeight: 32, padding: '0 12px', fontSize: 12 }} aria-pressed={min === n} onClick={() => setMin(n)}>{+n >= 60 ? fmtDur(+n) : `${n}m`}</button>
+            ))}
+          </div>
           <div className="stack" style={{ gap: 6 }}>
             <span className="lbl" style={{ fontSize: 12 }}>Intensity</span>
             <div className="grid3" style={{ gap: 6 }}>
@@ -112,7 +127,7 @@ export default function Log({ query }) {
       {type === 'Gaming' && (
         <div className="card stack" style={{ gap: 14 }}>
           <p className="lbl">Gaming on laptop</p>
-          {running ? (
+          {running && !isPast ? (
             <div className="stack">
               <div className="between" style={{ alignItems: 'center' }}>
                 <span className="live" style={{ fontSize: 15 }}>Timer running</span>
@@ -126,11 +141,11 @@ export default function Log({ query }) {
                 <label className="field">Started<input type="time" value={gStart} onChange={(e) => setGStart(e.target.value)} /></label>
                 <label className="field">Stopped<input type="time" value={gEnd} onChange={(e) => setGEnd(e.target.value)} /></label>
               </div>
-              <button type="button" className="btn ghost pur block" onClick={() => { setTimer('gamingStart', new Date().toISOString()); toast({ title: 'Gaming timer started', text: `I'll nudge you at your ${fmtDur(t.gaming)} cap`, icon: 'game' }); }}>Start a live timer instead</button>
+              {!isPast && <button type="button" className="btn ghost pur block" onClick={() => { setTimer('gamingStart', new Date().toISOString()); toast({ title: 'Gaming timer started', text: `I'll nudge you at your ${fmtDur(t.gaming)} cap`, icon: 'game' }); }}>Start a live timer instead</button>}
             </>
           )}
           <p style={{ fontSize: 13, lineHeight: 1.45, color: 'var(--mut)' }}>
-            {fmtDur(gamingToday)} today, cap {fmtDur(t.gaming)}. Gaming after 11 pm pushes your bedtime and lowers tomorrow's Mind score.
+            {fmtDur(gamingToday)} {isPast ? 'that day' : 'today'}, cap {fmtDur(t.gaming)}. Gaming after 11 pm pushes your bedtime and lowers tomorrow's Mind score.
           </p>
         </div>
       )}
@@ -144,10 +159,27 @@ export default function Log({ query }) {
         </div>
       )}
 
-      <div className="card stack" style={{ gap: 10 }}>
+      {canSave && !(type === 'Gaming' && running && !isPast) && (
+        <button type="button" className="btn block" onClick={save} style={{ borderRadius: 24 }}>
+          {type === 'Activity' ? `Save ${kind.toLowerCase()} · ${kcal} kcal` : type === 'Gaming' ? `Save ${fmtDur(spanMin(gStart, gEnd))} of gaming` : `Save: ${rest.split(' (')[0].toLowerCase()}`}
+        </button>
+      )}
+
+      <div className="card stack" style={{ gap: 10, scrollMarginTop: 16 }} ref={checkinRef}>
         <div className="between"><p className="lbl">Daily check-in</p><span className="sub">{Object.keys(ci).length ? 'Saved' : '10 seconds'}</span></div>
-        {checks.map((n) => <Scale key={n} label={n} value={ci[n]} onPick={(v) => setCheckin(today, n, v)} />)}
-        <p className="sub">1 is low, 5 is high. For soreness and work stress, 5 means a lot.</p>
+        {['Body', 'Mind'].map((g) => (
+          <div key={g} className="stack" style={{ gap: 8 }}>
+            <p className="lbl sm" style={{ textTransform: 'uppercase', letterSpacing: '.06em' }}>{g}</p>
+            {checks.filter((c) => c.g === g).map((c) => (
+              <div key={c.k} className="stack" style={{ gap: 2 }}>
+                <Scale label={c.k} labelWidth={86} value={ci[c.k]} onPick={(v) => setCheckin(today, c.k, v)} />
+                {more && c.hint && <span className="sub" style={{ fontSize: 11, paddingLeft: 2 }}>{c.hint}</span>}
+              </div>
+            ))}
+          </div>
+        ))}
+        <button type="button" className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setProfile({ showMoreChecks: !more })}>{more ? 'Show fewer questions' : 'More questions: back & neck, eye strain, focus, calm…'}</button>
+        <p className="sub">1 is low, 5 is high. For soreness, back &amp; neck, eye strain and work stress, 5 means a lot.</p>
       </div>
     </div>
   );

@@ -1,4 +1,6 @@
 import { createContext, useCallback, useContext, useState } from 'react';
+import { useStore } from './lib/store.jsx';
+import { addDays, fmtLongDate } from './lib/time.js';
 
 const P = {
   home: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
@@ -148,5 +150,31 @@ export function ToastProvider({ children }) {
         ))}
       </div>
     </ToastCtx.Provider>
+  );
+}
+
+/** Pick which day you are viewing and logging to: today or up to 60 days back. */
+export function DayBar() {
+  const { today, realToday, isPast, setViewDay } = useStore();
+  const go = (d) => setViewDay(d >= realToday ? null : d);
+  const min = addDays(realToday, -60);
+  const label = `${!isPast ? 'Today · ' : today === addDays(realToday, -1) ? 'Yesterday · ' : ''}${fmtLongDate(today)}`;
+  return (
+    <div className="stack" style={{ gap: 6 }}>
+      <div className="daybar">
+        <button type="button" className="x" aria-label="Previous day" disabled={today <= min} onClick={() => go(addDays(today, -1))}><Icon name="back" size={18} /></button>
+        <label className="daybar-mid">
+          <span>{label}</span>
+          <input type="date" aria-label="Pick a day" value={today} min={min} max={realToday} onChange={(e) => e.target.value && go(e.target.value)} />
+        </label>
+        <button type="button" className="x" aria-label="Next day" disabled={!isPast} onClick={() => go(addDays(today, 1))}><Icon name="chev" size={18} /></button>
+      </div>
+      {isPast && (
+        <div className="between" style={{ alignItems: 'center', background: 'var(--purSoft)', borderRadius: 12, padding: '8px 12px' }}>
+          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--purInk)' }}>Editing a past day. Anything you log goes here.</span>
+          <button type="button" className="link" style={{ color: 'var(--purInk)', padding: 0, whiteSpace: 'nowrap' }} onClick={() => setViewDay(null)}>Back to today</button>
+        </div>
+      )}
+    </div>
   );
 }

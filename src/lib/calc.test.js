@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyState, demoState } from './store.jsx';
-import { advice, bmi, bmiBand, bodyScore, burnKcal, mindScore, trainingStreak, workDay } from './calc.js';
-import { goalProgress, patterns, scoreSeries } from './insights.js';
+import { advice, asleepMin, bedtimeTarget, bmi, bmiBand, bodyScore, burnKcal, leaveDays, mindScore, napKind, trainingStreak, workDay, workMode } from './calc.js';
+import { goalProgress, patterns, scoreSeries, summaryTiles } from './insights.js';
 import { searchFoods } from './foods.js';
 import { addDays, dateKey, fmtDur, spanMin } from './time.js';
 
@@ -100,6 +100,13 @@ describe('work day', () => {
     expect(w.breaks).toBe(2);
     expect(w.strip.slice(0, 7)).toEqual(['sat', 'moved', 'moved', 'sat', 'sat', 'sat', 'future']);
   });
+  it('treats a leave day as no work, over the weekly pattern', () => {
+    const s = withDays((x) => { x.work.week = Array(7).fill('Office'); x.workDays[today] = { breaks: [], water: 0, mode: 'Leave' }; });
+    expect(workMode(s, today)).toBe('Leave');
+    expect(workMode(s, addDays(today, 1))).toBe('Office');
+    expect(workDay(s, today, 15 * 60).sitting).toBe(0);
+    expect(leaveDays(s, today)).toEqual([today]);
+  });
   it('is zero on a day off', () => {
     const s = withDays((x) => { x.work.week = Array(7).fill('Off'); });
     expect(workDay(s, today, 12 * 60).sitting).toBe(0);
@@ -116,5 +123,56 @@ describe('goals', () => {
     const w = goalProgress(s, { kind: 'weight', target: 68 }, today);
     expect(w.st).toBe('2.0 kg to go');
     expect(w.pct).toBe(33);
+  });
+});
+
+describe('naps and fall-asleep buffer', () => {
+  it('names naps by length', () => {
+    expect(napKind(20)).toBe('Power nap');
+    expect(napKind(45)).toBe('Short nap');
+    expect(napKind(90)).toBe('Long nap');
+  });
+  it('takes the buffer off time in bed', () => {
+    expect(asleepMin('23:30', '07:00', 15)).toBe(435);
+    expect(asleepMin('23:30', '07:00')).toBe(450);
+  });
+  it('moves the bedtime target earlier by the buffer', () => {
+    const s = withDays((x) => { x.profile.sleepBuffer = 15; x.sleeps.push({ id: 'z', date: today, bed: '23:00', wake: '07:00', min: 465, buffer: 15 }); });
+    // wake 7:00 - 7h30 goal - 15 min = 23:15
+    expect(bedtimeTarget(s, today)).toBe('23:15');
+  });
+  it('a nap lifts Body and Mind a little', () => {
+    const base = withDays((x) => { x.sleeps.push({ id: 'z', date: today, bed: '01:00', wake: '06:30', min: 330 }); });
+    const napped = { ...base, naps: [{ id: 'n', date: today, kind: 'Power nap', start: '14:00', end: '14:20', min: 20 }] };
+    expect(mindScore(napped, today)).toBeGreaterThan(mindScore(base, today));
+    expect(bodyScore(napped, today)).toBeGreaterThan(bodyScore(base, today));
+  });
+  it('extra check-ins move the scores', () => {
+    const calm = withDays((x) => { x.checkins[today] = { Calm: 5, Focus: 5 }; });
+    const anxious = withDays((x) => { x.checkins[today] = { Calm: 1, Focus: 1 }; });
+    expect(mindScore(calm, today)).toBeGreaterThan(mindScore(anxious, today));
+  });
+});
+
+describe('insights', () => {
+  it('has eight tiles with averages and comparisons', () => {
+    const s = demoState(emptyState());
+    const tiles = summaryTiles(s, today, 'Week');
+    expect(tiles.map((x) => x.l)).toEqual(['Active time', 'Avg calories', 'Avg sleep', 'Avg bedtime', 'Gaming', 'Workouts', 'Avg mood', 'Weight']);
+    expect(tiles.find((x) => x.l === 'Avg bedtime').v).toMatch(/am|pm/);
+  });
+  it('spots unsteady bedtimes', () => {
+    const s = withDays((x) => {
+      ['21:30', '01:30', '22:00', '02:00', '21:45', '01:45'].forEach((bed, i) => x.sleeps.push({ id: `s${i}`, date: addDays(today, -i), bed, wake: '07:00', min: spanMin(bed, '07:00') }));
+    });
+    expect(patterns(s, today).some((p) => /bedtime moves around/.test(p.t))).toBe(true);
+  });
+});
+
+describe('food search', () => {
+  it('forgives small typos when nothing matches exactly', () => {
+    expect(searchFoods('biriyani').some((f) => /biryani/.test(f.n))).toBe(true);
+    expect(searchFoods('chapathi')[0].n).toBe('Roti / chapati');
+    expect(searchFoods('dosa')[0].n).toMatch(/dosa/i);
   });
 });

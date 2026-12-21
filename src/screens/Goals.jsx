@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { demoState, useStore } from '../lib/store.jsx';
 import { ACTIVITIES, bmi, bmiBand, latestWeight, targets } from '../lib/calc.js';
 import { GOAL_KINDS, goalProgress, goalTitle } from '../lib/insights.js';
-import { addDays, fmtDur } from '../lib/time.js';
+import { addDays, fmtDur, parseKey } from '../lib/time.js';
 import { Bar, Icon, Sheet, useToast } from '../ui.jsx';
 
 const DEFAULTS = { weight: 68, activity: 3, sleep: 450, gaming: 120, protein: 110, kcal: 2200 };
@@ -41,11 +41,15 @@ function GoalSheet({ goal, onSave, onDelete, onClose }) {
 
 export default function Goals({ setThemePref }) {
   const store = useStore();
-  const { state, today, setWeight, setProfile, saveGoal, removeGoal } = store;
+  const { state, realToday: today, setWeight, setProfile, saveGoal, removeGoal } = store;
   const toast = useToast();
   const fileRef = useRef(null);
   const [editing, setEditing] = useState(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmSample, setConfirmSample] = useState(false);
+  const daysLogged = new Set([...state.foods, ...state.sleeps, ...state.activities].map((x) => x.date)).size;
+  const lastBackup = state.profile.lastBackup;
+  const sinceBackup = lastBackup ? Math.round((parseKey(today) - parseKey(lastBackup)) / 86400000) : null;
   const kg = latestWeight(state, today);
   const b = bmi(kg, state.profile.heightCm);
   const band = bmiBand(b);
@@ -62,7 +66,9 @@ export default function Goals({ setThemePref }) {
     a.href = URL.createObjectURL(blob);
     a.download = `tracker-backup-${today}.json`;
     a.click();
-    URL.revokeObjectURL(a.href);
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    setProfile({ lastBackup: today });
+    toast({ title: 'Backup saved', text: 'Keep it somewhere safe, like Google Drive', icon: 'gear' });
   }
 
   function importData(e) {
@@ -115,9 +121,9 @@ export default function Goals({ setThemePref }) {
         <div className="grid2">
           <div className="field">Weight today
             <div className="row" style={{ justifyContent: 'space-between', height: 44, borderRadius: 10, border: '1.5px solid var(--bd)', gap: 0 }}>
-              <button type="button" aria-label="Decrease weight" onClick={() => setWeight(kg - 0.1)} style={{ width: 44, height: 42, border: 0, background: 'transparent', fontSize: 20, fontWeight: 600, color: 'var(--acc)', cursor: 'pointer' }}>−</button>
+              <button type="button" aria-label="Decrease weight" onClick={() => setWeight(kg - 0.1, today)} style={{ width: 44, height: 42, border: 0, background: 'transparent', fontSize: 20, fontWeight: 600, color: 'var(--acc)', cursor: 'pointer' }}>−</button>
               <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--ink)' }}>{kg.toFixed(1)} kg</span>
-              <button type="button" aria-label="Increase weight" onClick={() => setWeight(kg + 0.1)} style={{ width: 44, height: 42, border: 0, background: 'transparent', fontSize: 20, fontWeight: 600, color: 'var(--acc)', cursor: 'pointer' }}>+</button>
+              <button type="button" aria-label="Increase weight" onClick={() => setWeight(kg + 0.1, today)} style={{ width: 44, height: 42, border: 0, background: 'transparent', fontSize: 20, fontWeight: 600, color: 'var(--acc)', cursor: 'pointer' }}>+</button>
             </div>
           </div>
           <label className="field">Height (cm)<input inputMode="numeric" value={state.profile.heightCm || ''} onChange={(e) => setProfile({ heightCm: parseInt(e.target.value.replace(/\D/g, ''), 10) || 0 })} /></label>
@@ -158,14 +164,17 @@ export default function Goals({ setThemePref }) {
           <label className="field">Carbs target (g)<input inputMode="numeric" value={t.carbs} onChange={(e) => setProfile({ targets: { ...state.profile.targets, carbs: parseInt(e.target.value, 10) || 0 } })} /></label>
           <label className="field">Fat target (g)<input inputMode="numeric" value={t.fat} onChange={(e) => setProfile({ targets: { ...state.profile.targets, fat: parseInt(e.target.value, 10) || 0 } })} /></label>
         </div>
-        <p className="sub">Calories, protein, sleep and gaming targets come from your goals above. Everything is stored only on this device, so export a backup now and then.</p>
+        <p className="sub">Calories, protein, sleep and gaming targets come from your goals above.</p>
+        <p className={sinceBackup === null || sinceBackup > 7 ? 'sub warn-t' : 'sub'}>Your data lives only on this device. {sinceBackup === null ? 'No backup yet from this app.' : sinceBackup === 0 ? 'Last backup: today.' : `Last backup: ${sinceBackup} day${sinceBackup > 1 ? 's' : ''} ago.`} Export one every week or so.</p>
         <div className="grid2">
           <button type="button" className="btn ghost" onClick={exportData}>Export backup</button>
           <button type="button" className="btn ghost" onClick={() => fileRef.current?.click()}>Import backup</button>
           <input ref={fileRef} type="file" accept="application/json,.json" className="vh" onChange={importData} tabIndex={-1} aria-hidden="true" />
         </div>
         <div className="grid2">
-          <button type="button" className="btn ghost" onClick={() => { store.replaceAll(demoState(state)); toast({ title: 'Sample week loaded', text: 'Two weeks of example data', icon: 'chart' }); window.location.hash = '#/'; }}>Load sample data</button>
+          {daysLogged >= 3 && !confirmSample
+            ? <button type="button" className="btn ghost" onClick={() => setConfirmSample(true)}>Load sample data</button>
+            : <button type="button" className={daysLogged >= 3 ? 'btn danger' : 'btn ghost'} onClick={() => { store.replaceAll(demoState(state)); toast({ title: 'Sample week loaded', text: 'Two weeks of example data', icon: 'chart' }); window.location.hash = '#/'; }}>{daysLogged >= 3 ? 'Replaces your data. Tap again' : 'Load sample data'}</button>}
           {confirmReset
             ? <button type="button" className="btn danger" onClick={() => { store.reset(); setConfirmReset(false); window.location.hash = '#/'; }}>Tap again to erase</button>
             : <button type="button" className="btn ghost" style={{ color: 'var(--warnInk)', borderColor: 'var(--warn)' }} onClick={() => setConfirmReset(true)}>Erase all data</button>}

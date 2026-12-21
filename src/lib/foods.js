@@ -158,19 +158,44 @@ export const FOODS = [
   { n: 'Dark chocolate', portion: '2 squares (20 g)', k: 110, p: 1.5, c: 9, f: 8 },
 ];
 
+/** Edit distance, capped: good enough to forgive one or two typos (biriyani, chapathi). */
+function near(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return false;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i += 1) {
+    const cur = [i];
+    let best = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      best = Math.min(best, cur[j]);
+    }
+    if (best > max) return false;
+    prev = cur;
+  }
+  return prev[b.length] <= max;
+}
+
+const tokens = (name) => name.split(/[\s/(),+-]+/).filter(Boolean);
+
 export function searchFoods(query, custom = []) {
   const all = [...custom, ...FOODS];
   const q = query.trim().toLowerCase();
   if (!q) return [];
   const words = q.split(/\s+/);
-  return all
+  const exact = all
     .map((f) => {
       const name = f.n.toLowerCase();
       if (!words.every((w) => name.includes(w))) return null;
-      const score = name.startsWith(q) ? 0 : name.split(/[\s/(]+/).some((t) => t.startsWith(words[0])) ? 1 : 2;
+      const score = name.startsWith(q) ? 0 : tokens(name).some((t) => t.startsWith(words[0])) ? 1 : 2;
       return { f, score };
     })
     .filter(Boolean)
     .sort((a, b) => a.score - b.score || a.f.n.length - b.f.n.length)
     .map((x) => x.f);
+  if (exact.length || q.length < 4) return exact;
+  // Nothing matched: allow small typos per word (1 for short words, 2 for longer ones).
+  return all.filter((f) => {
+    const toks = tokens(f.n.toLowerCase());
+    return words.every((w) => toks.some((t) => t.startsWith(w) || near(w, t.slice(0, Math.max(w.length, t.length)), w.length >= 6 ? 2 : 1)));
+  });
 }

@@ -1,14 +1,14 @@
 // Weekly and monthly summaries, goal progress and the "patterns we noticed" list.
 import {
   ACTIVITIES, bodyScore, mindScore, dayActivity, dayFood, daySleep, dayGaming, targets,
-  latestWeight, workDay, workMode,
+  latestWeight, workDay, workMode, isWorkMode, dayNaps,
 } from './calc.js';
-import { addDays, fmtDur, lastNDays, toMin, weekdayIndex, weekdayShort, fmtInt } from './time.js';
+import { addDays, fmtClock, fmtDur, fromMin, lastNDays, toMin, weekdayIndex, weekdayShort, fmtInt } from './time.js';
 
 const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 
 export function hasAnyLog(state, d) {
-  return [state.activities, state.foods, state.sleeps, state.gaming, state.rests].some((l) => l.some((x) => x.date === d)) || !!state.checkins[d];
+  return [state.activities, state.foods, state.sleeps, state.naps || [], state.gaming, state.rests].some((l) => l.some((x) => x.date === d)) || !!state.checkins[d];
 }
 
 export function loggingStreak(state, today) {
@@ -29,24 +29,65 @@ export function scoreSeries(state, today, range) {
   });
 }
 
+/** Bedtime as minutes past noon, so 11:30 pm and 12:30 am average sensibly. */
+const bedMin = (hhmm) => { const m = toMin(hhmm); return m < 12 * 60 ? m + 1440 : m; };
+/** A real night's sleep, not a daytime nap that was logged as sleep. */
+const isNight = (s) => s && s.min >= 180;
+
+/** "+25m" / "-1h 5m" vs the previous period, or '' when there is nothing to compare. */
+function delta(now, prev, fmt = fmtDur) {
+  if (!prev || !now) return '';
+  const d = now - prev;
+  if (Math.abs(d) < 1) return 'same as before';
+  return `${d > 0 ? '+' : '−'}${fmt(Math.abs(d))} vs before`;
+}
+
+function periodStats(state, days) {
+  const acts = days.flatMap((d) => dayActivity(state, d).items);
+  const sleeps = days.map((d) => daySleep(state, d)).filter(isNight);
+  return {
+    acts,
+    active: acts.reduce((a, x) => a + x.min, 0),
+    sleep: sleeps.length ? avg(sleeps.map((s) => s.min)) : 0,
+    bed: sleeps.length ? avg(sleeps.map((s) => bedMin(s.bed))) : 0,
+    sleeps,
+  };
+}
+
 export function summaryTiles(state, today, range) {
   const n = range === 'Week' ? 7 : 28;
   const days = lastNDays(today, n);
+  const prevDays = lastNDays(addDays(today, -n), n);
   const t = targets(state);
-  const acts = days.flatMap((d) => dayActivity(state, d).items);
+  const cur = periodStats(state, days);
+  const prev = periodStats(state, prevDays);
+  const acts = cur.acts;
+  const naps = days.reduce((a, d) => a + dayNaps(state, d).items.length, 0);
+  const sorted = [...state.weights].filter((w) => w.date <= today).sort((a, b) => a.date.localeCompare(b.date));
+  const before = sorted.filter((w) => w.date < days[0]);
+  const wNow = latestWeight(state, today);
+  const wThen = before.length ? before[before.length - 1].kg : sorted[0]?.kg;
+  const wDiff = wThen !== undefined ? Math.round((wNow - wThen) * 10) / 10 : null;
+  const sessions = acts.filter((a) => a.min >= 20).length;
   const counts = {};
   acts.forEach((a) => { counts[a.kind] = (counts[a.kind] || 0) + 1; });
   const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, c]) => `${c}x ${k.toLowerCase()}`).join(', ');
   const foodDays = days.map((d) => dayFood(state, d).k).filter((k) => k > 0);
-  const sleeps = days.map((d) => daySleep(state, d)).filter(Boolean).map((s) => s.min);
+  const sleeps = days.map((d) => daySleep(state, d)).filter(isNight).map((s) => s.min);
   const gaming = days.reduce((a, d) => a + dayGaming(state, d).min, 0);
   const cap = t.gaming * n;
+  const moods = days.map((d) => state.checkins[d]?.Mood).filter(Boolean);
+  const stress = days.map((d) => state.checkins[d]?.['Work stress']).filter(Boolean);
   return [
-    { l: 'Active time', v: fmtDur(acts.reduce((a, x) => a + x.min, 0)), s: top || 'Nothing logged yet' },
+    { l: 'Active time', v: fmtDur(cur.active), s: [top || 'Nothing logged yet', delta(cur.active, prev.active)].filter(Boolean).join(' · ') },
     { l: 'Avg calories', v: foodDays.length ? fmtInt(avg(foodDays)) : '–', s: `Target ${fmtInt(t.kcal)}` },
-    { l: 'Avg sleep', v: sleeps.length ? fmtDur(avg(sleeps)) : '–', s: `Goal ${fmtDur(t.sleep)}` },
+    { l: 'Avg sleep', v: sleeps.length ? fmtDur(avg(sleeps)) : '–', s: [`Goal ${fmtDur(t.sleep)}`, naps ? `${naps} nap${naps > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · '), warn: sleeps.length > 0 && avg(sleeps) < t.sleep - 30 },
+    { l: 'Avg bedtime', v: cur.bed ? fmtClock(fromMin(Math.round(cur.bed))) : '–', s: cur.bed && prev.bed ? (Math.abs(cur.bed - prev.bed) < 10 ? 'Same as before' : `${fmtDur(Math.abs(cur.bed - prev.bed))} ${cur.bed > prev.bed ? 'later' : 'earlier'} than before`) : 'From your logged nights', warn: cur.bed && prev.bed && cur.bed - prev.bed >= 30 },
     { l: 'Gaming', v: fmtDur(gaming), s: gaming > cap ? `Over ${fmtDur(cap)} cap` : `Under ${fmtDur(cap)} cap`, warn: gaming > cap },
-  ];
+    { l: 'Workouts', v: `${sessions}`, s: sessions ? `${(sessions / (n / 7)).toFixed(1)} a week` : 'None of 20+ min yet' },
+    { l: 'Avg mood', v: moods.length ? `${avg(moods).toFixed(1)} / 5` : '–', s: stress.length ? `Work stress ${avg(stress).toFixed(1)} / 5` : 'From your check-ins', warn: moods.length > 0 && avg(moods) < 2.5 },
+    { l: 'Weight', v: `${wNow} kg`, s: wDiff === null || !sorted.length ? 'Log weight in Goals' : wDiff === 0 ? 'No change' : `${wDiff > 0 ? '+' : '−'}${Math.abs(wDiff)} kg this ${range === 'Week' ? 'week' : 'month'}` },
+  ].map((x) => ({ ...x, s: x.s.replace(/before/g, range === 'Week' ? 'last week' : 'the 4 weeks before') }));
 }
 
 /** Plain-language patterns. Each needs a minimum amount of data before it shows. */
@@ -73,7 +114,7 @@ export function patterns(state, today) {
   const bedOff = [];
   days.slice(0, -1).forEach((d) => {
     const s = daySleep(state, addDays(d, 1));
-    if (!s) return;
+    if (!isNight(s)) return;
     let b = toMin(s.bed);
     if (b < 12 * 60) b += 1440; // after midnight counts as late
     (dayActivity(state, d).load >= 30 ? bedOn : bedOff).push(b);
@@ -83,6 +124,46 @@ export function patterns(state, today) {
     if (Math.abs(diff) >= 15) out.push({ tone: 'good', t: diff > 0 ? `On workout days you go to bed ${fmtDur(diff)} earlier.` : `On workout days you go to bed ${fmtDur(-diff)} later. Try winding down after evening games.` });
   }
 
+  // Sleep vs how you felt (from check-ins, which the sleep itself doesn't decide).
+  const goodNight = [];
+  const shortNight = [];
+  days.forEach((d) => {
+    const s = daySleep(state, d);
+    const e = state.checkins[d]?.Energy;
+    if (!s || !e) return;
+    if (s.min >= t.sleep - 15) goodNight.push(e);
+    else if (s.min < t.sleep - 60) shortNight.push(e);
+  });
+  if (goodNight.length >= 2 && shortNight.length >= 2) {
+    const diff = avg(goodNight) - avg(shortNight);
+    if (diff >= 0.5) out.push({ tone: 'good', t: `You rate your energy ${diff.toFixed(1)} points higher after a full night than after a short one.` });
+  }
+
+  // Bedtime consistency.
+  const beds = days.slice(-14).map((d) => daySleep(state, d)).filter(isNight).map((s) => bedMin(s.bed));
+  if (beds.length >= 5) {
+    const m = avg(beds);
+    const sd = Math.sqrt(avg(beds.map((b) => (b - m) ** 2)));
+    if (sd >= 45) out.push({ tone: 'warn', t: `Your bedtime moves around by about ${fmtDur(Math.round(sd))}. A steadier bedtime makes sleep come easier.` });
+    else if (sd <= 25) out.push({ tone: 'good', t: 'Your bedtime is steady, within about half an hour most nights.' });
+  }
+
+  // Office vs WFH stress and stiffness.
+  const byMode = (k, modes) => avg(days.filter((d) => modes.includes(workMode(state, d)) && state.checkins[d]?.[k]).map((d) => state.checkins[d][k]));
+  const cnt = (k, modes) => days.filter((d) => modes.includes(workMode(state, d)) && state.checkins[d]?.[k]).length;
+  if (cnt('Work stress', ['Office']) >= 3 && cnt('Work stress', ['WFH']) >= 2) {
+    const diff = byMode('Work stress', ['Office']) - byMode('Work stress', ['WFH']);
+    if (Math.abs(diff) >= 0.5) out.push({ tone: diff > 0 ? 'warn' : 'good', t: `Work stress runs ${Math.abs(diff).toFixed(1)} points ${diff > 0 ? 'higher on office days than WFH' : 'lower on office days than WFH'}.` });
+  }
+  if (cnt('Back & neck', ['Office', 'WFH']) >= 3 && cnt('Back & neck', ['Off', 'Leave']) >= 2) {
+    const diff = byMode('Back & neck', ['Office', 'WFH']) - byMode('Back & neck', ['Off', 'Leave']);
+    if (diff >= 0.5) out.push({ tone: 'warn', t: `Back and neck stiffness is ${diff.toFixed(1)} points higher on work days. More move breaks and a chair check could help.` });
+  }
+
+  // Late long naps.
+  const lateLong = days.slice(-14).flatMap((d) => dayNaps(state, d).items).filter((x) => x.min > 45 && x.end && toMin(x.end) >= 16 * 60);
+  if (lateLong.length >= 2) out.push({ tone: 'warn', t: `${lateLong.length} long naps ended after 4 pm in the last two weeks. Late naps can push your bedtime; keep them short or earlier.` });
+
   // Protein.
   const prot = days.slice(-7).map((d) => dayFood(state, d)).filter((f) => f.k > 0).map((f) => f.p);
   if (prot.length >= 3) {
@@ -91,7 +172,7 @@ export function patterns(state, today) {
   }
 
   // Desk breaks.
-  const office = days.slice(-7).filter((d) => workMode(state, d) !== 'Off' && state.workDays[d]);
+  const office = days.slice(-7).filter((d) => isWorkMode(workMode(state, d)) && state.workDays[d]);
   if (office.length >= 2) {
     const a = avg(office.map((d) => workDay(state, d).breaks));
     out.push({ tone: a >= 5 ? 'good' : 'warn', t: `You take about ${a.toFixed(1)} move breaks per work day.${a < 5 ? ' Aim for one every hour.' : ''}` });

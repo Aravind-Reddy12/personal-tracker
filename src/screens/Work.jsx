@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../lib/store.jsx';
-import { WORK_MODES, workDay } from '../lib/calc.js';
-import { WEEKDAYS, fmtClock, fmtDur, nowTime, toMin, weekdayIndex } from '../lib/time.js';
+import { DAY_MODES, MODE_LABEL, WORK_MODES, isWorkMode, leaveDays, weekMode, workDay, workMode } from '../lib/calc.js';
+import { WEEKDAYS, addDays, fmtClock, fmtDur, fmtLongDate, nowTime, toMin, weekdayIndex } from '../lib/time.js';
 import { Icon, Toggle, useToast } from '../ui.jsx';
 
 const TOGGLES = [
@@ -19,12 +19,20 @@ const LOOK = {
 };
 
 export default function Work() {
-  const { state, today, setWork, logBreak, addWater } = useStore();
+  const { state, realToday: today, setWork, setDayMode, logBreak, addWater } = useStore();
+  const [leaveDate, setLeaveDate] = useState(() => addDays(today, 1));
+  const changes = Object.keys(state.workDays).filter((d) => d >= today && state.workDays[d].mode).sort();
+  const dateMode = workMode(state, leaveDate);
   const toast = useToast();
   const [perm, setPerm] = useState(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
   const w = state.work;
   const day = workDay(state, today, toMin(nowTime()));
   const todayIdx = weekdayIndex(today);
+  const usual = weekMode(state, today);
+  const working = isWorkMode(day.mode);
+  const leaves = leaveDays(state, today);
+  // Tapping the usual mode clears the one-off change for today.
+  const pickToday = (m) => setDayMode(today, m === usual ? null : m);
 
   const cycle = (i) => {
     const week = w.week.slice();
@@ -40,7 +48,15 @@ export default function Work() {
       </div>
 
       <div className="card stack">
-        <div className="between"><p className="lbl">Today at work</p><span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accInk)' }}>{day.mode === 'Office' ? 'Office day' : day.mode === 'WFH' ? 'Work from home' : 'Day off'}</span></div>
+        <div className="between"><p className="lbl">Today at work</p><span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accInk)' }}>{MODE_LABEL[day.mode]}</span></div>
+        <div className="grid3" style={{ gap: 6 }}>
+          {DAY_MODES.map((m) => (
+            <button key={m} type="button" className={`seg${day.mode === m ? ' on' : ''}`} aria-pressed={day.mode === m} onClick={() => pickToday(m)}>{m === 'WFH' ? 'WFH' : m}</button>
+          ))}
+        </div>
+        {!working ? (
+          <p className="sub">{day.mode === 'Leave' ? 'Enjoy the day off. No desk nudges today, and it won\'t count as a work day in your insights.' : 'Not a work day. No desk nudges today.'}{usual !== day.mode && isWorkMode(usual) ? ` Tap ${usual} to switch back.` : ''}</p>
+        ) : (<>
         <div className="grid3">
           <div><p className="big" style={{ fontSize: 20 }}>{fmtDur(day.sitting)}</p><p className="sub" style={{ marginTop: 2 }}>Sitting (est.)</p></div>
           <div><p className="big" style={{ fontSize: 20 }}>{day.breaks} of {day.breaksGoal}</p><p className="sub" style={{ marginTop: 2 }}>Move breaks</p></div>
@@ -57,6 +73,30 @@ export default function Work() {
           <button type="button" className="btn" onClick={() => { logBreak(); toast({ title: 'Break logged', text: 'Nice. Next nudge in an hour.', icon: 'stand' }); }}>I took a break</button>
           <button type="button" className="btn ghost" onClick={() => addWater()}>+ Glass of water</button>
         </div>
+        </>)}
+      </div>
+
+      <div className="card stack" style={{ gap: 10 }}>
+        <div className="between"><p className="lbl">Change another day</p><span className="sub">{leaves.length} leave day{leaves.length === 1 ? '' : 's'} in {today.slice(0, 4)}</span></div>
+        <label className="field">Date<input type="date" value={leaveDate} onChange={(e) => setLeaveDate(e.target.value)} /></label>
+        <div className="grid3" style={{ gap: 6 }}>
+          {DAY_MODES.map((m) => (
+            <button key={m} type="button" className={`seg${leaveDate && dateMode === m ? ' on' : ''}`} aria-pressed={dateMode === m} disabled={!leaveDate}
+              onClick={() => { const off = dateMode === m || m === weekMode(state, leaveDate); setDayMode(leaveDate, off ? null : m); if (!off) toast({ title: `${fmtLongDate(leaveDate)}: ${MODE_LABEL[m]}`, icon: 'bag' }); }}>{m}</button>
+          ))}
+        </div>
+        {changes.length > 0 && (
+          <div className="list">
+            {changes.map((d) => (
+              <div key={d} className="li">
+                <span style={{ flex: 1, fontSize: 14, fontWeight: 600 }}>{fmtLongDate(d)}{d === today ? ' (today)' : ''}</span>
+                <span className="sub">{MODE_LABEL[state.workDays[d].mode]}</span>
+                <button type="button" className="x" aria-label={`Undo change on ${fmtLongDate(d)}`} onClick={() => setDayMode(d, null)}>×</button>
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="sub">Swap a day to office or WFH, or mark leave or a holiday. It only changes that date; your usual week stays the same.</p>
       </div>
 
       <div className="card stack" style={{ gap: 10 }}>
@@ -68,7 +108,7 @@ export default function Work() {
             </button>
           ))}
         </div>
-        <p className="sub">Tap a day to switch Office, WFH or Off.</p>
+        <p className="sub">Your usual week. Tap a day to switch Office, WFH or Off.</p>
         <div className="grid2">
           <label className="field">Starts<input type="time" value={w.start} onChange={(e) => setWork({ start: e.target.value })} /></label>
           <label className="field">Ends<input type="time" value={w.end} onChange={(e) => setWork({ end: e.target.value })} /></label>
