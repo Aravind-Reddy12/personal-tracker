@@ -3,7 +3,7 @@ import { useStore } from '../lib/store.jsx';
 import {
   MODE_LABEL, advice, bodyLabel, bodyScore, dayActivity, dayFood, dayGaming, dayNaps, daySleep, isWorkMode, mindLabel, mindScore, targets, workDay,
 } from '../lib/calc.js';
-import { fmtClock, fmtDur, fmtInt, fmtLongDate, greeting, nowTime, toMin } from '../lib/time.js';
+import { fmtClock, fmtDur, fmtInt, fmtLongDate, fromMin, greeting, nowTime, toMin } from '../lib/time.js';
 import { Bar, DayBar, Icon, Ring, Note } from '../ui.jsx';
 
 export default function Today({ theme, flipTheme }) {
@@ -19,7 +19,12 @@ export default function Today({ theme, flipTheme }) {
   const game = dayGaming(state, today);
   const naps = dayNaps(state, today);
   const work = workDay(state, today, isPast ? undefined : toMin(nowTime()));
-  const name = state.profile.name;
+  const name = (state.profile.name || '').trim().split(/\s+/)[0];
+  const nowMin = toMin(nowTime());
+  const nextBreak = work.inHours ? Math.max(work.lastBreak + 60, nowMin) : null;
+  const lastBackup = state.profile.lastBackup;
+  const daysLogged = new Set(state.foods.map((f) => f.date)).size;
+  const backupDue = !isPast && daysLogged >= 5 && (!lastBackup || (Date.parse(today) - Date.parse(lastBackup)) / 86400000 >= 7);
 
   const log = [
     ...act.items.map((a) => ({ id: a.id, list: 'activities', t: a.time, c: 'var(--acc)', what: `${a.kind}, ${a.min} min`, v: `${a.kcal} kcal` })),
@@ -68,7 +73,7 @@ export default function Today({ theme, flipTheme }) {
         </div>
         <Note tone={tip.tone} title={tip.title} text={tip.text} icon={tip.tone === 'good' ? 'sun' : 'moon'} />
         {!state.checkins[today] && (
-          <a href="#/log" className="row" style={{ textDecoration: 'none', fontSize: 13, fontWeight: 600 }}>
+          <a href="#/log?focus=checkin" className="row" style={{ textDecoration: 'none', fontSize: 13, fontWeight: 600 }}>
             Do your 10-second check-in for a sharper score <Icon name="chev" size={16} />
           </a>
         )}
@@ -83,7 +88,7 @@ export default function Today({ theme, flipTheme }) {
         <a href="#/log" className="card stack" style={{ textDecoration: 'none', color: 'var(--ink)', gap: 4 }}>
           <p className="lbl">Burned</p>
           <p className="big" style={{ fontSize: 22 }}>{fmtInt(act.kcal)} <span className="unit">kcal · {act.min} min</span></p>
-          <span className="sub">{actNames.length ? actNames.join(' + ').replace(/^./, (c) => c.toUpperCase()) : 'No activity yet'}</span>
+          <span className="sub">{actNames.length ? actNames.join(' + ').replace(/^./, (c) => c.toUpperCase()) : 'Tap to log a workout'}</span>
         </a>
         <a href="#/sleep" className="card stack" style={{ textDecoration: 'none', color: 'var(--ink)', gap: 4 }}>
           <p className="lbl">Slept</p>
@@ -104,10 +109,16 @@ export default function Today({ theme, flipTheme }) {
           {!isWorkMode(work.mode)
             ? <><p style={{ fontSize: 14, fontWeight: 700 }}>{MODE_LABEL[work.mode]}</p><p className="sub">No desk nudges today. Tap to change the day or plan leave</p></>
             : <><p style={{ fontSize: 14, fontWeight: 700 }}>{work.mode === 'WFH' ? 'Work from home' : 'Office day'} · sat {fmtDur(work.sitting)}</p>
-              <p className="sub">{work.breaks} of {work.breaksGoal} move breaks taken. {work.mode === 'Office' ? `${state.work.week[4] === 'WFH' ? 'Friday is WFH.' : ''}` : 'Get a longer walk in at lunch.'}</p></>}
+              <p className="sub">{work.breaks} of {work.breaksGoal} move breaks taken. {nextBreak !== null ? (nextBreak <= nowMin ? 'A break is due now.' : `Next break by ${fmtClock(fromMin(nextBreak))}.`) : isPast || nowMin >= work.end ? 'Work day done.' : work.mode === 'WFH' ? 'Get a longer walk in at lunch.' : ''}</p></>}
         </div>
         <Icon name="chev" size={18} color="var(--mut)" />
       </a>
+
+      {backupDue && (
+        <a href="#/goals" className="row" style={{ textDecoration: 'none', fontSize: 13, fontWeight: 600, color: 'var(--warnInk)' }}>
+          {lastBackup ? 'Over a week since your last backup.' : 'Your data lives only on this phone.'} Export a backup <Icon name="chev" size={16} />
+        </a>
+      )}
 
       <div className="stack" style={{ gap: 8 }}>
         <div className="between"><p className="lbl">{isPast ? 'Log for this day' : "Today's log"}</p><a href="#/log" className="link">Add</a></div>

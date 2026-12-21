@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../lib/store.jsx';
 import { ACTIVITIES, CHECKS, NAP_KINDS, burnKcal, dayGaming, latestWeight, targets } from '../lib/calc.js';
 import { dateKey, fmtDur, nowTime, spanMin, fromMin, toMin } from '../lib/time.js';
@@ -23,6 +23,8 @@ export default function Log({ query }) {
   const [, setNow] = useState(0);
 
   useEffect(() => { if (TYPES.includes(query.type)) setType(query.type); }, [query.type]);
+  const checkinRef = useRef(null);
+  useEffect(() => { if (query.focus === 'checkin') setTimeout(() => checkinRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); }, [query.focus]);
   const running = state.timers.gamingStart;
   useEffect(() => {
     if (!running) return undefined;
@@ -102,6 +104,11 @@ export default function Log({ query }) {
             <label className="field">Duration (min)<input value={min} onChange={(e) => setMin(e.target.value.replace(/\D/g, ''))} inputMode="numeric" /></label>
             <label className="field">Start time<input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></label>
           </div>
+          <div className="chips" style={{ marginTop: -6 }}>
+            {['30', '45', '60', '90', '120'].map((n) => (
+              <button key={n} type="button" className={`chip${min === n ? ' on' : ''}`} style={{ minHeight: 32, padding: '0 12px', fontSize: 12 }} aria-pressed={min === n} onClick={() => setMin(n)}>{+n >= 60 ? fmtDur(+n) : `${n}m`}</button>
+            ))}
+          </div>
           <div className="stack" style={{ gap: 6 }}>
             <span className="lbl" style={{ fontSize: 12 }}>Intensity</span>
             <div className="grid3" style={{ gap: 6 }}>
@@ -152,7 +159,13 @@ export default function Log({ query }) {
         </div>
       )}
 
-      <div className="card stack" style={{ gap: 10 }}>
+      {canSave && !(type === 'Gaming' && running && !isPast) && (
+        <button type="button" className="btn block" onClick={save} style={{ borderRadius: 24 }}>
+          {type === 'Activity' ? `Save ${kind.toLowerCase()} · ${kcal} kcal` : type === 'Gaming' ? `Save ${fmtDur(spanMin(gStart, gEnd))} of gaming` : `Save: ${rest.split(' (')[0].toLowerCase()}`}
+        </button>
+      )}
+
+      <div className="card stack" style={{ gap: 10, scrollMarginTop: 16 }} ref={checkinRef}>
         <div className="between"><p className="lbl">Daily check-in</p><span className="sub">{Object.keys(ci).length ? 'Saved' : '10 seconds'}</span></div>
         {['Body', 'Mind'].map((g) => (
           <div key={g} className="stack" style={{ gap: 8 }}>

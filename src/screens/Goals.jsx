@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { demoState, useStore } from '../lib/store.jsx';
 import { ACTIVITIES, bmi, bmiBand, latestWeight, targets } from '../lib/calc.js';
 import { GOAL_KINDS, goalProgress, goalTitle } from '../lib/insights.js';
-import { addDays, fmtDur } from '../lib/time.js';
+import { addDays, fmtDur, parseKey } from '../lib/time.js';
 import { Bar, Icon, Sheet, useToast } from '../ui.jsx';
 
 const DEFAULTS = { weight: 68, activity: 3, sleep: 450, gaming: 120, protein: 110, kcal: 2200 };
@@ -46,6 +46,10 @@ export default function Goals({ setThemePref }) {
   const fileRef = useRef(null);
   const [editing, setEditing] = useState(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmSample, setConfirmSample] = useState(false);
+  const daysLogged = new Set([...state.foods, ...state.sleeps, ...state.activities].map((x) => x.date)).size;
+  const lastBackup = state.profile.lastBackup;
+  const sinceBackup = lastBackup ? Math.round((parseKey(today) - parseKey(lastBackup)) / 86400000) : null;
   const kg = latestWeight(state, today);
   const b = bmi(kg, state.profile.heightCm);
   const band = bmiBand(b);
@@ -62,7 +66,9 @@ export default function Goals({ setThemePref }) {
     a.href = URL.createObjectURL(blob);
     a.download = `tracker-backup-${today}.json`;
     a.click();
-    URL.revokeObjectURL(a.href);
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    setProfile({ lastBackup: today });
+    toast({ title: 'Backup saved', text: 'Keep it somewhere safe, like Google Drive', icon: 'gear' });
   }
 
   function importData(e) {
@@ -158,14 +164,17 @@ export default function Goals({ setThemePref }) {
           <label className="field">Carbs target (g)<input inputMode="numeric" value={t.carbs} onChange={(e) => setProfile({ targets: { ...state.profile.targets, carbs: parseInt(e.target.value, 10) || 0 } })} /></label>
           <label className="field">Fat target (g)<input inputMode="numeric" value={t.fat} onChange={(e) => setProfile({ targets: { ...state.profile.targets, fat: parseInt(e.target.value, 10) || 0 } })} /></label>
         </div>
-        <p className="sub">Calories, protein, sleep and gaming targets come from your goals above. Everything is stored only on this device, so export a backup now and then.</p>
+        <p className="sub">Calories, protein, sleep and gaming targets come from your goals above.</p>
+        <p className={sinceBackup === null || sinceBackup > 7 ? 'sub warn-t' : 'sub'}>Your data lives only on this device. {sinceBackup === null ? 'No backup yet from this app.' : sinceBackup === 0 ? 'Last backup: today.' : `Last backup: ${sinceBackup} day${sinceBackup > 1 ? 's' : ''} ago.`} Export one every week or so.</p>
         <div className="grid2">
           <button type="button" className="btn ghost" onClick={exportData}>Export backup</button>
           <button type="button" className="btn ghost" onClick={() => fileRef.current?.click()}>Import backup</button>
           <input ref={fileRef} type="file" accept="application/json,.json" className="vh" onChange={importData} tabIndex={-1} aria-hidden="true" />
         </div>
         <div className="grid2">
-          <button type="button" className="btn ghost" onClick={() => { store.replaceAll(demoState(state)); toast({ title: 'Sample week loaded', text: 'Two weeks of example data', icon: 'chart' }); window.location.hash = '#/'; }}>Load sample data</button>
+          {daysLogged >= 3 && !confirmSample
+            ? <button type="button" className="btn ghost" onClick={() => setConfirmSample(true)}>Load sample data</button>
+            : <button type="button" className={daysLogged >= 3 ? 'btn danger' : 'btn ghost'} onClick={() => { store.replaceAll(demoState(state)); toast({ title: 'Sample week loaded', text: 'Two weeks of example data', icon: 'chart' }); window.location.hash = '#/'; }}>{daysLogged >= 3 ? 'Replaces your data. Tap again' : 'Load sample data'}</button>}
           {confirmReset
             ? <button type="button" className="btn danger" onClick={() => { store.reset(); setConfirmReset(false); window.location.hash = '#/'; }}>Tap again to erase</button>
             : <button type="button" className="btn ghost" style={{ color: 'var(--warnInk)', borderColor: 'var(--warn)' }} onClick={() => setConfirmReset(true)}>Erase all data</button>}
