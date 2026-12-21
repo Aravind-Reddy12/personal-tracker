@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useStore } from '../lib/store.jsx';
 import {
-  MODE_LABEL, advice, bodyLabel, bodyScore, dayActivity, dayFood, dayGaming, dayNaps, daySleep, isWorkMode, mindLabel, mindScore, targets, workDay,
+  DAY_MODES, MODE_LABEL, advice, weekMode, bodyLabel, bodyScore, dayActivity, dayFood, dayGaming, dayNaps, daySleep, isWorkMode, mindLabel, mindScore, targets, workDay,
 } from '../lib/calc.js';
 import { fmtClock, fmtDur, fmtInt, fmtLongDate, fromMin, greeting, nowTime, toMin } from '../lib/time.js';
 import { Bar, DayBar, Icon, Ring, Note } from '../ui.jsx';
 
 export default function Today({ theme, flipTheme }) {
-  const { state, today, isPast, remove } = useStore();
+  const { state, today, isPast, remove, setDayMode } = useStore();
   const [, tick] = useState(0);
   const t = targets(state);
   const body = bodyScore(state, today);
@@ -103,16 +103,24 @@ export default function Today({ theme, flipTheme }) {
         </a>
       </div>
 
-      <a href="#/work" className="card row" style={{ textDecoration: 'none', color: 'var(--ink)', gap: 12 }}>
+      <div className="card stack" style={{ gap: 12 }}>
+      <a href="#/work" className="row" style={{ textDecoration: 'none', color: 'var(--ink)', gap: 12 }}>
         <div style={{ width: 44, height: 44, borderRadius: 14, background: 'var(--accSoft)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Icon name="bag" color="var(--acc)" /></div>
         <div style={{ flex: 1 }}>
           {!isWorkMode(work.mode)
-            ? <><p style={{ fontSize: 14, fontWeight: 700 }}>{MODE_LABEL[work.mode]}</p><p className="sub">No desk nudges today. Tap to change the day or plan leave</p></>
+            ? <><p style={{ fontSize: 14, fontWeight: 700 }}>{MODE_LABEL[work.mode]}</p><p className="sub">No desk nudges today.</p></>
             : <><p style={{ fontSize: 14, fontWeight: 700 }}>{work.mode === 'WFH' ? 'Work from home' : 'Office day'} · sat {fmtDur(work.sitting)}</p>
               <p className="sub">{work.breaks} of {work.breaksGoal} move breaks taken. {nextBreak !== null ? (nextBreak <= nowMin ? 'A break is due now.' : `Next break by ${fmtClock(fromMin(nextBreak))}.`) : isPast || nowMin >= work.end ? 'Work day done.' : work.mode === 'WFH' ? 'Get a longer walk in at lunch.' : ''}</p></>}
         </div>
         <Icon name="chev" size={18} color="var(--mut)" />
       </a>
+      <div className="grid3" style={{ gap: 6 }} role="group" aria-label={isPast ? 'Work mode that day' : 'Work mode today'}>
+        {DAY_MODES.map((m) => (
+          <button key={m} type="button" className={`seg${work.mode === m ? ' on' : ''}`} style={{ height: 34, fontSize: 12 }} aria-pressed={work.mode === m}
+            onClick={() => setDayMode(today, work.mode === m || m === weekMode(state, today) ? null : m)}>{m}</button>
+        ))}
+      </div>
+      </div>
 
       {backupDue && (
         <a href="#/goals" className="row" style={{ textDecoration: 'none', fontSize: 13, fontWeight: 600, color: 'var(--warnInk)' }}>

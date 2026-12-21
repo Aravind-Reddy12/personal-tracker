@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../lib/store.jsx';
-import { DAY_MODES, MODE_LABEL, WORK_MODES, isWorkMode, leaveDays, weekMode, workDay } from '../lib/calc.js';
+import { DAY_MODES, MODE_LABEL, WORK_MODES, isWorkMode, leaveDays, weekMode, workDay, workMode } from '../lib/calc.js';
 import { WEEKDAYS, addDays, fmtClock, fmtDur, fmtLongDate, nowTime, toMin, weekdayIndex } from '../lib/time.js';
 import { Icon, Toggle, useToast } from '../ui.jsx';
 
@@ -21,6 +21,8 @@ const LOOK = {
 export default function Work() {
   const { state, realToday: today, setWork, setDayMode, logBreak, addWater } = useStore();
   const [leaveDate, setLeaveDate] = useState(() => addDays(today, 1));
+  const changes = Object.keys(state.workDays).filter((d) => d >= today && state.workDays[d].mode).sort();
+  const dateMode = workMode(state, leaveDate);
   const toast = useToast();
   const [perm, setPerm] = useState(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
   const w = state.work;
@@ -29,7 +31,6 @@ export default function Work() {
   const usual = weekMode(state, today);
   const working = isWorkMode(day.mode);
   const leaves = leaveDays(state, today);
-  const upcoming = leaves.filter((d) => d >= today);
   // Tapping the usual mode clears the one-off change for today.
   const pickToday = (m) => setDayMode(today, m === usual ? null : m);
 
@@ -76,22 +77,26 @@ export default function Work() {
       </div>
 
       <div className="card stack" style={{ gap: 10 }}>
-        <div className="between"><p className="lbl">Leave</p><span className="sub">{leaves.length} day{leaves.length === 1 ? '' : 's'} in {today.slice(0, 4)}</span></div>
-        <div className="grid2" style={{ alignItems: 'end' }}>
-          <label className="field">Date<input type="date" value={leaveDate} onChange={(e) => setLeaveDate(e.target.value)} /></label>
-          <button type="button" className="btn ghost" disabled={!leaveDate || leaves.includes(leaveDate)} onClick={() => { setDayMode(leaveDate, 'Leave'); toast({ title: 'Leave added', text: fmtLongDate(leaveDate), icon: 'bag' }); }}>Mark as leave</button>
+        <div className="between"><p className="lbl">Change another day</p><span className="sub">{leaves.length} leave day{leaves.length === 1 ? '' : 's'} in {today.slice(0, 4)}</span></div>
+        <label className="field">Date<input type="date" value={leaveDate} onChange={(e) => setLeaveDate(e.target.value)} /></label>
+        <div className="grid3" style={{ gap: 6 }}>
+          {DAY_MODES.map((m) => (
+            <button key={m} type="button" className={`seg${leaveDate && dateMode === m ? ' on' : ''}`} aria-pressed={dateMode === m} disabled={!leaveDate}
+              onClick={() => { const off = dateMode === m || m === weekMode(state, leaveDate); setDayMode(leaveDate, off ? null : m); if (!off) toast({ title: `${fmtLongDate(leaveDate)}: ${MODE_LABEL[m]}`, icon: 'bag' }); }}>{m}</button>
+          ))}
         </div>
-        {upcoming.length > 0 && (
+        {changes.length > 0 && (
           <div className="list">
-            {upcoming.map((d) => (
+            {changes.map((d) => (
               <div key={d} className="li">
                 <span style={{ flex: 1, fontSize: 14, fontWeight: 600 }}>{fmtLongDate(d)}{d === today ? ' (today)' : ''}</span>
-                <button type="button" className="x" aria-label={`Remove leave on ${fmtLongDate(d)}`} onClick={() => setDayMode(d, null)}>×</button>
+                <span className="sub">{MODE_LABEL[state.workDays[d].mode]}</span>
+                <button type="button" className="x" aria-label={`Undo change on ${fmtLongDate(d)}`} onClick={() => setDayMode(d, null)}>×</button>
               </div>
             ))}
           </div>
         )}
-        <p className="sub">Use this for a leave or holiday on a work day. You can also switch today above.</p>
+        <p className="sub">Swap a day to office or WFH, or mark leave or a holiday. It only changes that date; your usual week stays the same.</p>
       </div>
 
       <div className="card stack" style={{ gap: 10 }}>
