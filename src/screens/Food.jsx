@@ -1,11 +1,13 @@
-import { useState } from 'react';
-import { useStore } from '../lib/store.jsx';
+import { useMemo, useRef, useState } from 'react';
+import { uid, useStore } from '../lib/store.jsx';
 import { dayFood, targets } from '../lib/calc.js';
-import { searchFoods } from '../lib/foods.js';
-import { fmtInt, nowTime, toMin } from '../lib/time.js';
+import { FOODS, searchFoods } from '../lib/foods.js';
+import { addDays, fmtInt, nowTime, toMin, weekdayShort } from '../lib/time.js';
 import { Bar, DayBar, Header, Icon, Sheet, useToast } from '../ui.jsx';
 
 const MEALS = ['Breakfast', 'Lunch', 'Snacks', 'Dinner'];
+// When a meal is logged later (or on a past day), it is timed at its usual hour, so the day's log stays in order.
+const MEAL_TIME = { Breakfast: '08:30', Lunch: '13:30', Snacks: '17:00', Dinner: '20:30' };
 
 function mealForNow() {
   const m = toMin(nowTime());
@@ -15,23 +17,87 @@ function mealForNow() {
   return 'Dinner';
 }
 
+const macrosMissing = (f) => !f.p && !f.c && !f.f;
+const kcalOf = (list) => list.reduce((a, f) => a + f.k * (f.qty ?? 1), 0);
+const blank = (n = '') => ({ n, portion: '1 serving', k: '', p: '', c: '', f: '' });
+
 export default function Food() {
-  const { state, today, addFood, setFoodQty, addCustomFood } = useStore();
+  const { state, today, isPast, addFood, addFoods, removeFood, setFoodQty, addCustomFood, updateCustomFood, removeCustomFood } = useStore();
   const toast = useToast();
+  const searchRef = useRef(null);
   const [q, setQ] = useState('');
-  const [meal, setMeal] = useState(mealForNow);
-  const [custom, setCustom] = useState(null);
+  const [meal, setMeal] = useState(() => (isPast ? 'Lunch' : mealForNow()));
+  const [custom, setCustom] = useState(null); // { ...food fields, was?: old name when editing }
+  const [mine, setMine] = useState(false);
   const t = targets(state);
   const day = dayFood(state, today);
-  const results = searchFoods(q, state.customFoods).slice(0, 8);
-  const recent = !q ? [...new Map([...state.foods].reverse().map((f) => [f.n, f])).values()].slice(0, 5) : [];
+  const results = searchFoods(q, state.customFoods).slice(0, 10);
   const over = day.k > t.kcal;
+  const mealItems = (m) => day.items.filter((f) => f.meal === m);
 
-  function add(f) {
-    const { id, date, time, qty, meal: _m, ...food } = f;
-    addFood({ ...food, meal });
-    toast({ title: `Added to ${meal.toLowerCase()}`, text: `${f.n}, ${f.k} kcal`, icon: 'food', key: 'food' });
+  // Freshest values for a food: your edited version, then the built-in list, then what was logged.
+  const lookup = (f) => state.customFoods.find((x) => x.n === f.n) || FOODS.find((x) => x.n === f.n) || f;
+
+  // What you usually eat at this meal (last 30 days), most frequent first.
+  const usual = useMemo(() => {
+    const from = addDays(today, -30);
+    const counts = new Map();
+    state.foods.filter((f) => f.date >= from && f.date <= today).forEach((f) => {
+      const c = counts.get(f.n) || { f, n: 0, atMeal: 0, last: '' };
+      c.n += 1;
+      if (f.meal === meal) c.atMeal += 1;
+      if (f.date >= c.last) { c.last = f.date; c.f = f; }
+      counts.set(f.n, c);
+    });
+    return [...counts.values()]
+      .sort((a, b) => b.atMeal - a.atMeal || b.n - a.n || b.last.localeCompare(a.last))
+      .slice(0, 6)
+      .map((c) => ({ ...lookup(c.f), atMeal: c.atMeal }));
+  }, [state.foods, state.customFoods, meal, today]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The last earlier day with something logged at this meal, to repeat it in one tap.
+  const repeat = useMemo(() => {
+    for (let i = 1; i <= 14; i += 1) {
+      const d = addDays(today, -i);
+      const items = state.foods.filter((f) => f.date === d && f.meal === meal);
+      if (items.length) return { d, items, label: i === 1 ? 'yesterday' : weekdayShort(d) };
+    }
+    return null;
+  }, [state.foods, meal, today]);
+
+  const timeFor = (m) => (!isPast && mealForNow() === m ? nowTime() : MEAL_TIME[m]);
+
+  function add(f, m = meal) {
+    const { id: _i, date: _d, time: _t, qty: _q, meal: _m, custom: _c, ...food } = f;
+    const id = uid();
+    addFood({ ...food, id, meal: m, time: timeFor(m) });
+    toast({ title: `Added to ${m.toLowerCase()}`, text: `${f.n}, ${f.k} kcal`, icon: 'food', key: 'food', action: { label: 'Undo', run: () => removeFood(id) } });
   }
+
+  function repeatMeal() {
+    addFoods(repeat.items.map(({ id: _i, date: _d, ...f }) => ({ ...f, meal, time: timeFor(meal) })));
+    toast({ title: `Repeated ${repeat.label}'s ${meal.toLowerCase()}`, text: `${repeat.items.length} item${repeat.items.length > 1 ? 's' : ''}, ${fmtInt(kcalOf(repeat.items))} kcal`, icon: 'food', key: 'food' });
+  }
+
+  function pickMeal(m) {
+    setMeal(m);
+    searchRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function saveCustom() {
+    const f = { n: custom.n.trim(), portion: custom.portion || '1 serving', k: +custom.k || 0, p: +custom.p || 0, c: +custom.c || 0, f: +custom.f || 0 };
+    if (custom.was !== undefined) {
+      updateCustomFood(custom.was, f);
+      toast({ title: 'Food updated', text: 'New values apply from now on', icon: 'food' });
+    } else {
+      addCustomFood(f);
+      add(f);
+      setQ('');
+    }
+    setCustom(null);
+  }
+
+  const showList = q ? results : usual;
 
   return (
     <div className="page">
@@ -46,51 +112,79 @@ export default function Food() {
         <Bar lg pct={(day.k / t.kcal) * 100} color={over ? 'var(--warn)' : undefined} />
         <div className="grid3">
           {[['Protein', day.p, t.protein], ['Carbs', day.c, t.carbs], ['Fat', day.f, t.fat]].map(([l, v, goal]) => (
-            <div key={l}><p className="lbl sm">{l}</p><p style={{ marginTop: 2, fontSize: 15, fontWeight: 700 }}>{Math.round(v)} <span style={{ fontWeight: 500, color: 'var(--mut)' }}>/ {goal} g</span></p></div>
+            <div key={l} className="stack" style={{ gap: 4 }}>
+              <p className="lbl sm">{l}</p>
+              <p style={{ fontSize: 15, fontWeight: 700 }}>{Math.round(v)} <span style={{ fontWeight: 500, color: 'var(--mut)' }}>/ {goal} g</span></p>
+              <Bar pct={(v / goal) * 100} color={l === 'Protein' ? undefined : v > goal ? 'var(--warn)' : 'var(--mut2)'} />
+            </div>
           ))}
         </div>
+        {day.k > 0 && day.p < t.protein * 0.6 && !over && (
+          <p className="sub">{Math.round(t.protein - day.p)} g protein to go. Eggs, paneer, dal, curd or chicken help.</p>
+        )}
       </div>
 
-      <div className="card stack" style={{ padding: '12px 16px', gap: 8 }}>
+      <div className="card stack" style={{ padding: '12px 16px', gap: 10 }}>
         <div className="grid7" style={{ gridTemplateColumns: 'repeat(4, minmax(0,1fr))' }}>
-          {MEALS.map((m) => <button key={m} type="button" className={`seg${meal === m ? ' on' : ''}`} aria-pressed={meal === m} onClick={() => setMeal(m)} style={{ height: 36, fontSize: 12 }}>{m}</button>)}
+          {MEALS.map((m) => {
+            const k = kcalOf(mealItems(m));
+            return (
+              <button key={m} type="button" className={`seg${meal === m ? ' on' : ''}`} aria-pressed={meal === m} onClick={() => setMeal(m)} style={{ height: 46, fontSize: 12, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1, padding: 0 }}>
+                {m}<span style={{ fontSize: 10, fontWeight: 500, opacity: 0.8 }}>{k ? `${fmtInt(k)} kcal` : '–'}</span>
+              </button>
+            );
+          })}
         </div>
-        <label className="search">
+        <label className="search" ref={searchRef}>
           <Icon name="search" size={18} color="var(--mut)" />
-          <input aria-label="Search food" placeholder="Search: dosa, biryani, roti…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input aria-label="Search food" placeholder={`Add to ${meal.toLowerCase()}: dosa, biryani…`} value={q} onChange={(e) => setQ(e.target.value)} enterKeyHint="search" />
           {q && <button type="button" className="x" aria-label="Clear search" onClick={() => setQ('')}>×</button>}
         </label>
-        {!q && recent.length > 0 && <p className="lbl sm" style={{ marginTop: 4 }}>Recent</p>}
-        {(q ? results : recent).map((f) => (
-          <div key={f.n + (f.custom ? 'c' : '')} className="row" style={{ padding: '6px 0' }}>
-            <div style={{ flex: 1, minWidth: 0 }}>
+
+        {!q && repeat && mealItems(meal).length === 0 && (
+          <button type="button" onClick={repeatMeal} className="row" style={{ width: '100%', textAlign: 'left', background: 'var(--accSoft)', border: 0, borderRadius: 12, padding: '10px 12px', cursor: 'pointer', color: 'var(--accInk)', gap: 10 }}>
+            <Icon name="plus" size={18} color="var(--accInk)" />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>Same as {repeat.label}'s {meal.toLowerCase()}</span>
+              <span style={{ display: 'block', fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{repeat.items.map((f) => f.n).join(', ')} · {fmtInt(kcalOf(repeat.items))} kcal</span>
+            </span>
+          </button>
+        )}
+
+        {!q && usual.length > 0 && <p className="lbl sm">{usual[0].atMeal ? `Your usual ${meal.toLowerCase()}` : 'Your frequent foods'}</p>}
+        {showList.map((f) => (
+          <div key={f.n + (f.custom ? 'c' : '')} className="row" style={{ padding: '2px 0' }}>
+            <button type="button" onClick={() => add(f)} style={{ flex: 1, minWidth: 0, textAlign: 'left', background: 'none', border: 0, padding: '4px 0', color: 'inherit', cursor: 'pointer' }}>
               <p style={{ fontSize: 14, fontWeight: 600 }}>{f.n}{f.custom && <span className="sub"> · yours</span>}</p>
               <p className="sub" style={{ marginTop: 1 }}>{f.portion} · {f.k} kcal · {f.p} g protein</p>
-            </div>
-            <button type="button" onClick={() => add(f)} aria-label={`Add ${f.n} to ${meal}`} style={{ width: 44, height: 44, borderRadius: 22, border: '1.5px solid var(--acc)', background: 'var(--card)', color: 'var(--acc)', fontSize: 22, fontWeight: 600, cursor: 'pointer', flex: 'none' }}>+</button>
+            </button>
+            <button type="button" onClick={() => add(f)} aria-label={`Add ${f.n} to ${meal}`} style={{ width: 40, height: 40, borderRadius: 20, border: '1.5px solid var(--acc)', background: 'var(--card)', color: 'var(--acc)', fontSize: 22, fontWeight: 600, cursor: 'pointer', flex: 'none' }}>+</button>
           </div>
         ))}
-        {q && results.length === 0 && <p className="empty">No match for “{q}”.</p>}
-        <button type="button" className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setCustom({ n: q, portion: '1 serving', k: '', p: '', c: '', f: '' })}>+ Add your own food</button>
+        {q && results.length === 0 && <p className="empty" style={{ padding: '4px 0' }}>No match for “{q}”. Add it as your own food below.</p>}
+        <div className="between" style={{ alignItems: 'center' }}>
+          <button type="button" className="link" onClick={() => setCustom(blank(q))}>+ {q ? `Add “${q}” as your own` : 'Add your own food'}</button>
+          {state.customFoods.length > 0 && <button type="button" className="link" onClick={() => setMine(true)}>My foods ({state.customFoods.length})</button>}
+        </div>
       </div>
 
       <div className="card list">
         {MEALS.map((m) => {
-          const items = day.items.filter((f) => f.meal === m);
-          const k = items.reduce((a, f) => a + f.k * f.qty, 0);
+          const items = mealItems(m);
           return (
             <div key={m} style={{ padding: '10px 0', borderBottom: m === 'Dinner' ? 0 : '1px solid var(--line)' }}>
-              <div className="between">
-                <span style={{ fontSize: 14, fontWeight: 700 }}>{m}</span>
-                <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--mut)' }}>{fmtInt(k)} kcal</span>
+              <div className="between" style={{ alignItems: 'center' }}>
+                <span style={{ fontSize: 14, fontWeight: 700 }}>{m} <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--mut)' }}>· {fmtInt(kcalOf(items))} kcal</span></span>
+                <button type="button" className="link" style={{ padding: '2px 0' }} onClick={() => pickMeal(m)}>+ Add</button>
               </div>
               {items.length === 0 && <p className="sub" style={{ marginTop: 3 }}>Nothing yet</p>}
               {items.map((f) => (
-                <div key={f.id} className="row" style={{ marginTop: 4, gap: 6 }}>
-                  <span style={{ flex: 1, fontSize: 13, color: 'var(--ink2)' }}>{f.n} <span className="mut">· {Math.round(f.k * f.qty)} kcal</span></span>
-                  <button type="button" className="opt" style={{ width: 30, height: 28 }} aria-label={`Less ${f.n}`} onClick={() => setFoodQty(f.id, Math.round((f.qty - 0.5) * 10) / 10)}>−</button>
-                  <span style={{ width: 28, textAlign: 'center', fontSize: 13, fontWeight: 700 }}>{f.qty}</span>
+                <div key={f.id} className="row" style={{ marginTop: 6, gap: 6 }}>
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 13, color: 'var(--ink2)' }}>{f.n} <span className="mut">· {Math.round(f.k * f.qty)} kcal</span></span>
+                  <button type="button" className="opt" style={{ width: 30, height: 28 }} aria-label={`Less ${f.n}`} disabled={f.qty <= 0.5} onClick={() => setFoodQty(f.id, Math.round((f.qty - 0.5) * 10) / 10)}>−</button>
+                  <span style={{ width: 30, textAlign: 'center', fontSize: 13, fontWeight: 700 }}>{f.qty === 0.5 ? '½' : f.qty}×</span>
                   <button type="button" className="opt" style={{ width: 30, height: 28 }} aria-label={`More ${f.n}`} onClick={() => setFoodQty(f.id, f.qty + 0.5)}>+</button>
+                  <button type="button" className="x" aria-label={`Remove ${f.n}`} onClick={() => removeFood(f.id)}>×</button>
                 </div>
               ))}
             </div>
@@ -99,8 +193,25 @@ export default function Food() {
       </div>
       <p className="sub">Calories are typical home-style portions. Restaurant food often has 20 to 30% more oil.</p>
 
+      {mine && !custom && (
+        <Sheet title="My foods" onClose={() => setMine(false)}>
+          <p className="sub">Tap a food to fix its calories or macros. Meals you already logged keep their old values.</p>
+          <div className="list">
+            {state.customFoods.map((f) => (
+              <div key={f.n} className="li">
+                <button type="button" onClick={() => setCustom({ ...f, was: f.n })} style={{ flex: 1, minWidth: 0, textAlign: 'left', background: 'none', border: 0, padding: 0, color: 'inherit', cursor: 'pointer' }}>
+                  <p style={{ fontSize: 14, fontWeight: 600 }}>{f.n}</p>
+                  <p className={macrosMissing(f) || !f.c || !f.f ? 'sub warn-t' : 'sub'} style={{ marginTop: 1 }}>{f.k} kcal · P {f.p} · C {f.c} · F {f.f}{macrosMissing(f) || !f.c || !f.f ? ' · add macros' : ''}</p>
+                </button>
+                <button type="button" className="x" aria-label={`Delete ${f.n}`} onClick={() => removeCustomFood(f.n)}>×</button>
+              </div>
+            ))}
+          </div>
+        </Sheet>
+      )}
+
       {custom && (
-        <Sheet title="Add your own food" onClose={() => setCustom(null)}>
+        <Sheet title={custom.was !== undefined ? 'Edit your food' : 'Add your own food'} onClose={() => setCustom(null)}>
           <label className="field">Name<input value={custom.n} onChange={(e) => setCustom({ ...custom, n: e.target.value })} placeholder="Amma's upma" /></label>
           <label className="field">Portion<input value={custom.portion} onChange={(e) => setCustom({ ...custom, portion: e.target.value })} /></label>
           <div className="grid2">
@@ -108,14 +219,12 @@ export default function Food() {
               <label key={k} className="field">{l}<input inputMode="decimal" value={custom[k]} onChange={(e) => setCustom({ ...custom, [k]: e.target.value.replace(/[^\d.]/g, '') })} /></label>
             ))}
           </div>
-          <button type="button" className="btn block" disabled={!custom.n.trim() || !custom.k}
-            onClick={() => {
-              const f = { n: custom.n.trim(), portion: custom.portion || '1 serving', k: +custom.k || 0, p: +custom.p || 0, c: +custom.c || 0, f: +custom.f || 0 };
-              addCustomFood(f);
-              add({ ...f, custom: true });
-              setCustom(null);
-              setQ('');
-            }}>Save and add to {meal.toLowerCase()}</button>
+          {!!custom.k && (+custom.p || 0) + (+custom.c || 0) + (+custom.f || 0) > 0 && (
+            <p className="sub">Macros add up to about {Math.round((+custom.p || 0) * 4 + (+custom.c || 0) * 4 + (+custom.f || 0) * 9)} kcal.</p>
+          )}
+          <button type="button" className="btn block" disabled={!custom.n.trim() || !custom.k} onClick={saveCustom}>
+            {custom.was !== undefined ? 'Save changes' : `Save and add to ${meal.toLowerCase()}`}
+          </button>
         </Sheet>
       )}
     </div>

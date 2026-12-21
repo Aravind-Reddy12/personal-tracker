@@ -100,7 +100,12 @@ export function StoreProvider({ children }) {
     addActivity: (a) => update((s) => ({ ...s, activities: [...s.activities, { id: uid(), date: dayRef.current, time: at(), ...a }] })),
     addFood: (f) => update((s) => ({ ...s, foods: [...s.foods, { id: uid(), date: dayRef.current, time: at(), qty: 1, ...f }] })),
     setFoodQty: (id, qty) => update((s) => ({ ...s, foods: qty <= 0 ? s.foods.filter((x) => x.id !== id) : s.foods.map((x) => (x.id === id ? { ...x, qty } : x)) })),
+    addFoods: (list) => update((s) => ({ ...s, foods: [...s.foods, ...list.map((f) => ({ time: at(), qty: 1, ...f, id: uid(), date: dayRef.current }))] })),
+    removeFood: (id) => update((s) => ({ ...s, foods: s.foods.filter((x) => x.id !== id) })),
     addCustomFood: (f) => update((s) => ({ ...s, customFoods: [{ ...f, custom: true }, ...s.customFoods.filter((x) => x.n !== f.n)] })),
+    // Edit one of your own foods. `was` is its old name; past meals keep the values they were logged with.
+    updateCustomFood: (was, f) => update((s) => ({ ...s, customFoods: s.customFoods.map((x) => (x.n === was ? { ...f, custom: true } : x)) })),
+    removeCustomFood: (n) => update((s) => ({ ...s, customFoods: s.customFoods.filter((x) => x.n !== n) })),
     // One night per date. `buffer` is the time it took to fall asleep, so `min` is time asleep.
     addSleep: (sl) => update((s) => {
       const buffer = sl.buffer ?? s.profile.sleepBuffer ?? 15;

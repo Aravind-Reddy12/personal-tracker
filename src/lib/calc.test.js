@@ -168,3 +168,11 @@ describe('insights', () => {
     expect(patterns(s, today).some((p) => /bedtime moves around/.test(p.t))).toBe(true);
   });
 });
+
+describe('food search', () => {
+  it('forgives small typos when nothing matches exactly', () => {
+    expect(searchFoods('biriyani').some((f) => /biryani/.test(f.n))).toBe(true);
+    expect(searchFoods('chapathi')[0].n).toBe('Roti / chapati');
+    expect(searchFoods('dosa')[0].n).toMatch(/dosa/i);
+  });
+});
