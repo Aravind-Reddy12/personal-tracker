@@ -84,7 +84,7 @@ export default function Sleep() {
 
       {bedStart && !isPast && <Note tone="info" icon="moon" title={`In bed since ${fmtClock(hhmm(new Date(bedStart)))}`} text={`Counting you asleep from about ${fmtClock(fromMin(new Date(bedStart).getHours() * 60 + new Date(bedStart).getMinutes() + buf))} (${buf} min to fall asleep). Tap “I'm awake” when you get up. A short daytime sleep is saved as a nap.`} />}
 
-      <div className="card stack">
+      <div className="card stack" data-tour="sleep">
         {editing ? (
           <>
             <div className="grid2">

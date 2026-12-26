@@ -133,7 +133,7 @@ export default function Food() {
         )}
       </div>
 
-      <div className="card stack">
+      <div className="card stack" data-tour="food">
         <div className="between" style={{ alignItems: 'center' }}>
           <div className="row" style={{ gap: 8 }}><Icon name="drop" size={18} color="var(--wat)" /><p className="lbl">Water</p></div>
           <button type="button" className="link" aria-expanded={editWater} onClick={() => setEditWater(!editWater)} style={{ minHeight: 44, margin: '-10px 0' }}>{editWater ? 'Done' : 'Change target'}</button>
@@ -161,7 +161,7 @@ export default function Food() {
         )}
       </div>
 
-      <div className="card stack" style={{ padding: '12px 16px', gap: 10 }}>
+      <div className="card stack" data-tour="food" style={{ padding: '12px 16px', gap: 10 }}>
         <div className="grid7" style={{ gridTemplateColumns: 'repeat(4, minmax(0,1fr))' }}>
           {MEALS.map((m) => {
             const k = kcalOf(mealItems(m));

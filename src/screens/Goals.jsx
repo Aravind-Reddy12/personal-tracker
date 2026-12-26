@@ -40,7 +40,7 @@ function GoalSheet({ goal, onSave, onDelete, onClose }) {
   );
 }
 
-export default function Goals({ setThemePref }) {
+export default function Goals({ setThemePref, startTour }) {
   const store = useStore();
   const { state, realToday: today, setProfile, saveGoal, removeGoal } = store;
   const toast = useToast();
@@ -146,6 +146,11 @@ export default function Goals({ setThemePref }) {
       </div>
 
       <p className="lbl" style={{ marginTop: 8 }}>Settings &amp; data</p>
+      <button type="button" className="card row" onClick={startTour} style={{ width: '100%', gap: 12, border: 0, color: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
+        <span className="tile-ic"><Icon name="compass" size={20} /></span>
+        <span style={{ flex: 1 }}><span style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>App tour</span><span className="sub">See where everything is and where to log</span></span>
+        <Icon name="chev" size={18} color="var(--mut)" />
+      </button>
       <div className="card stack">
         <label className="field">Your name<input value={state.profile.name} onChange={(e) => setProfile({ name: e.target.value })} /></label>
         <div className="field">Theme

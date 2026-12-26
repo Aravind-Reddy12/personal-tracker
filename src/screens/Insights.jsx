@@ -121,7 +121,7 @@ export default function Insights() {
         </div>
       } />
 
-      <div className="card stack" style={{ gap: 8 }}>
+      <div className="card stack" data-tour="insights" style={{ gap: 8 }}>
         <div className="between">
           <p className="lbl">Body and Mind score</p>
           <div className="row" style={{ gap: 12, fontSize: 12, color: 'var(--ink2)' }}>
@@ -153,7 +153,7 @@ export default function Insights() {
         {series.every((p) => !p.logged) && <p className="sub">Scores fill in as you log sleep, workouts and check-ins.</p>}
       </div>
 
-      <div className="card" style={{ padding: '10px 16px' }}><LinkRow plain href="#/report" title="Week report" text="Your goals this week, and what to work on next" /></div>
+      <div className="card" data-tour="insights" style={{ padding: '10px 16px' }}><LinkRow plain href="#/report" title="Week report" text="Your goals this week, and what to work on next" /></div>
 
       <DeficitCard b={balanceInsights(state, today, range)} range={range} />
 
