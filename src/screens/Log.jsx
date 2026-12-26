@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../lib/store.jsx';
-import { ACTIVITIES, CHECKS, NAP_KINDS, burnKcal, dayGaming, latestWeight, targets } from '../lib/calc.js';
-import { dateKey, fmtDur, nowTime, spanMin, fromMin, toMin } from '../lib/time.js';
+import { ACTIVITIES, CHECKS, NAP_KINDS, burnKcal, dayGaming, latestWeight, targets, walkFromSteps } from '../lib/calc.js';
+import { dateKey, fmtDur, fmtInt, nowTime, spanMin, fromMin, toMin } from '../lib/time.js';
 import { DayBar, Scale, useToast } from '../ui.jsx';
 
 const TYPES = ['Activity', 'Food', 'Sleep', 'Gaming', 'Rest', 'Weight'];
 const LINKS = { Food: '#/food', Sleep: '#/sleep', Weight: '#/weight' };
 const RESTS = ['Full rest day', 'Active recovery (light walk, stretching)', ...NAP_KINDS.map((n) => `${n.kind}, ${n.min} min`)];
+const PACES = { Easy: 'Slow', Moderate: 'Normal', Hard: 'Brisk' };
 const napOf = (r) => NAP_KINDS.find((n) => r.startsWith(n.kind));
 
 export default function Log({ query }) {
@@ -16,6 +17,9 @@ export default function Log({ query }) {
   // Nothing is picked up front, so Save can't log a session nobody chose.
   const [kind, setKind] = useState(null);
   const [min, setMin] = useState('60');
+  // Walks are logged by steps, or by time if you don't know them.
+  const [walkBy, setWalkBy] = useState('Steps');
+  const [steps, setSteps] = useState('');
   const [start, setStart] = useState(() => fromMin(toMin(nowTime()) - 60));
   const [intensity, setIntensity] = useState('Moderate');
   const [gStart, setGStart] = useState(() => fromMin(toMin(nowTime()) - 60));
@@ -36,7 +40,10 @@ export default function Log({ query }) {
   }, [running]);
 
   const kg = latestWeight(state, today);
-  const mins = Math.max(0, parseInt(min, 10) || 0);
+  const bySteps = kind === 'Walking' && walkBy === 'Steps';
+  const stepCount = parseInt(steps, 10) || 0;
+  const walk = walkFromSteps(stepCount, state.profile.heightCm, intensity);
+  const mins = bySteps ? walk.min : Math.max(0, parseInt(min, 10) || 0);
   const kcal = kind ? burnKcal(kind, mins, intensity, kg) : 0;
   const ci = state.checkins[today] || {};
   const t = targets(state);
@@ -49,7 +56,7 @@ export default function Log({ query }) {
   const hasSession = (type === 'Activity' && !!kind && mins > 0) || (type === 'Gaming' && !timing && spanMin(gStart, gEnd) > 0) || (type === 'Rest' && !!rest);
   // The top Save doesn't say what it saves, so it skips gaming times that are still the prefilled guess.
   const picked = hasSession && (type !== 'Gaming' || gTouched);
-  // Picked an activity but cleared its duration: wait for one instead of dropping the session.
+  // Picked an activity but gave no duration or steps: wait for them instead of dropping the session.
   const incomplete = type === 'Activity' && !!kind && !mins;
   const canSave = picked || (ciTouched && !incomplete);
 
@@ -58,8 +65,8 @@ export default function Log({ query }) {
       // Check-in answers are stored as they are tapped; this only confirms it.
       toast({ title: 'Check-in saved', text: 'No activity, gaming or rest added', icon: 'chart' });
     } else if (type === 'Activity') {
-      addActivity({ kind, min: mins, intensity, time: start, kcal });
-      toast({ title: `${kind} logged`, text: `${mins} min, about ${kcal} kcal`, icon: 'chart' });
+      addActivity({ kind, min: mins, intensity, time: start, kcal, ...(bySteps && { steps: stepCount }) });
+      toast({ title: `${kind} logged`, text: bySteps ? `${fmtInt(stepCount)} steps, about ${fmtDur(mins)} and ${kcal} kcal` : `${mins} min, about ${kcal} kcal`, icon: 'chart' });
     } else if (type === 'Gaming') {
       addGaming({ start: gStart, end: gEnd });
       toast({ title: 'Gaming logged', text: fmtDur(spanMin(gStart, gEnd)), icon: 'game' });
@@ -115,25 +122,36 @@ export default function Log({ query }) {
           </div>
           {!kind && <p className="sub">Pick one to log a session. For just the check-in, scroll down.</p>}
           {kind && (<>
+          {kind === 'Walking' && (
+            <div className="grid2" style={{ gap: 6 }}>
+              {['Steps', 'Time'].map((n) => (
+                <button key={n} type="button" className={`seg${walkBy === n ? ' on' : ''}`} aria-pressed={walkBy === n} onClick={() => setWalkBy(n)}>{n}</button>
+              ))}
+            </div>
+          )}
           <div className="grid2">
-            <label className="field">Duration (min)<input value={min} onChange={(e) => setMin(e.target.value.replace(/\D/g, ''))} inputMode="numeric" /></label>
+            {bySteps
+              ? <label className="field">Steps on this walk<input value={steps} placeholder="e.g. 4000" maxLength={5} onChange={(e) => setSteps(e.target.value.replace(/\D/g, ''))} inputMode="numeric" /></label>
+              : <label className="field">Duration (min)<input value={min} onChange={(e) => setMin(e.target.value.replace(/\D/g, ''))} inputMode="numeric" /></label>}
             <label className="field">Start time<input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></label>
           </div>
           <div className="chips" style={{ marginTop: -6 }}>
-            {['30', '45', '60', '90', '120'].map((n) => (
-              <button key={n} type="button" className={`chip${min === n ? ' on' : ''}`} style={{ minHeight: 32, padding: '0 12px', fontSize: 12 }} aria-pressed={min === n} onClick={() => setMin(n)}>{+n >= 60 ? fmtDur(+n) : `${n}m`}</button>
-            ))}
+            {(bySteps ? ['2000', '3000', '4000', '5000', '6000'] : ['30', '45', '60', '90', '120']).map((n) => {
+              const on = (bySteps ? steps : min) === n;
+              return <button key={n} type="button" className={`chip${on ? ' on' : ''}`} style={{ minHeight: 32, padding: '0 12px', fontSize: 12 }} aria-pressed={on} onClick={() => (bySteps ? setSteps(n) : setMin(n))}>{bySteps ? fmtInt(+n) : +n >= 60 ? fmtDur(+n) : `${n}m`}</button>;
+            })}
           </div>
+          {bySteps && <p className="sub">Count only this walk, not your phone's total for the day. Everyday steps are already in your daily burn.</p>}
           <div className="stack" style={{ gap: 6 }}>
-            <span className="lbl" style={{ fontSize: 12 }}>Intensity</span>
+            <span className="lbl" style={{ fontSize: 12 }}>{bySteps ? 'Pace' : 'Intensity'}</span>
             <div className="grid3" style={{ gap: 6 }}>
               {['Easy', 'Moderate', 'Hard'].map((n) => (
-                <button key={n} type="button" className={`seg${intensity === n ? ' on' : ''}`} aria-pressed={intensity === n} onClick={() => setIntensity(n)}>{n}</button>
+                <button key={n} type="button" className={`seg${intensity === n ? ' on' : ''}`} aria-pressed={intensity === n} onClick={() => setIntensity(n)}>{bySteps ? PACES[n] : n}</button>
               ))}
             </div>
           </div>
           <div className="between" style={{ alignItems: 'center', background: 'var(--accSoft)', borderRadius: 12, padding: '10px 12px' }}>
-            <span style={{ fontSize: 13, color: 'var(--accInk)' }}>Estimated burn at {kg} kg</span>
+            <span style={{ fontSize: 13, color: 'var(--accInk)' }}>{!bySteps ? `Estimated burn at ${kg} kg` : mins ? `About ${fmtDur(mins)}, ${walk.km.toFixed(1)} km` : 'Enter your steps'}</span>
             <span className="big" style={{ fontSize: 20, color: 'var(--accInk)' }}>{kcal} kcal</span>
           </div>
           </>)}

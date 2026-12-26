@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyState, demoState } from './store.jsx';
-import { advice, asleepMin, bedtimeTarget, bmi, bmiBand, bodyScore, burnKcal, dayWater, leaveDays, mindScore, napKind, trainingStreak, workDay, workMode } from './calc.js';
+import { advice, asleepMin, bedtimeTarget, bmi, bmiBand, bodyScore, burnKcal, dayWater, leaveDays, mindScore, napKind, trainingStreak, walkFromSteps, workDay, workMode } from './calc.js';
 import { goalProgress, patterns, scoreSeries, summaryTiles } from './insights.js';
 import { FOODS, SNACK_PICKS, fillRiceCurry, foodKey, searchFoods } from './foods.js';
 import { addDays, dateKey, fmtDur, spanMin } from './time.js';
@@ -30,6 +30,15 @@ describe('calories and BMI', () => {
     // 5.5 MET x 1.2 x 70 kg x 1 h
     expect(burnKcal('Badminton', 60, 'Hard', 70)).toBe(462);
     expect(burnKcal('Walking', 30, 'Moderate', 70)).toBe(123);
+  });
+  it('turns steps into distance and time from height and pace', () => {
+    // 5,000 steps x 0.414 x 1.70 m = 3.52 km, at 4.8 km/h
+    const w = walkFromSteps(5000, 170, 'Moderate');
+    expect(w.km).toBeCloseTo(3.519, 3);
+    expect(w.min).toBe(44);
+    expect(walkFromSteps(5000, 185, 'Moderate').min).toBeGreaterThan(w.min);
+    expect(walkFromSteps(5000, 170, 'Hard').min).toBeLessThan(w.min);
+    expect(walkFromSteps(0, 170, 'Moderate').min).toBe(0);
   });
   it('computes BMI and band', () => {
     expect(bmi(70.2, 175).toFixed(1)).toBe('22.9');

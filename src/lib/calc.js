@@ -22,6 +22,15 @@ export function burnKcal(kind, min, intensity, kg) {
   return Math.round(met * (INTENSITY[intensity] ?? 1) * kg * (min / 60));
 }
 
+/** Walking speed in km/h for each intensity. These speeds go with the walking MET values above. */
+const WALK_KMH = { Easy: 4, Moderate: 4.8, Hard: 5.6 };
+
+/** Distance and time for a number of steps, taking one step as 0.414 x height. All estimates. */
+export function walkFromSteps(steps, heightCm, intensity) {
+  const km = (steps * 0.414 * (heightCm || 170)) / 100000;
+  return { km, min: Math.round((km / (WALK_KMH[intensity] ?? WALK_KMH.Moderate)) * 60) };
+}
+
 /** Training load for one activity: minutes weighted by MET and intensity. 60 min hard badminton ~ 79. */
 export function activityLoad(a) {
   return a.min * (INTENSITY[a.intensity] ?? 1) * ((ACTIVITIES[a.kind] ?? 4) / 5);
