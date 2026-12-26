@@ -216,8 +216,8 @@ export function patterns(state, today) {
     const diff = byMode('Work stress', ['Office']) - byMode('Work stress', ['WFH']);
     if (Math.abs(diff) >= 0.5) out.push({ tone: diff > 0 ? 'warn' : 'good', t: `Work stress runs ${Math.abs(diff).toFixed(1)} points ${diff > 0 ? 'higher on office days than WFH' : 'lower on office days than WFH'}.` });
   }
-  if (cnt('Back & neck', ['Office', 'WFH']) >= 3 && cnt('Back & neck', ['Off', 'Leave']) >= 2) {
-    const diff = byMode('Back & neck', ['Office', 'WFH']) - byMode('Back & neck', ['Off', 'Leave']);
+  if (cnt('Back & neck', ['Office', 'WFH']) >= 3 && cnt('Back & neck', ['Off', 'Leave', 'Holiday']) >= 2) {
+    const diff = byMode('Back & neck', ['Office', 'WFH']) - byMode('Back & neck', ['Off', 'Leave', 'Holiday']);
     if (diff >= 0.5) out.push({ tone: 'warn', t: `Back and neck stiffness is ${diff.toFixed(1)} points higher on work days. More move breaks and a chair check could help.` });
   }
 

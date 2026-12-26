@@ -34,7 +34,7 @@ It works offline after the first load.
 | Weight | Log, fix or delete a weight for any day, chart, weekly weigh-in day |
 | Your details | Birth month, sex and height, which set the resting burn |
 | Goals & BMI | BMI with trend, goals (weight, activity per week, sleep, gaming cap, protein, calories), theme, backup |
-| Work & desk time | Office / WFH / Off week, work hours, move breaks, water, estimated sitting time, nudge settings, notifications |
+| Work & desk time | Office / WFH / Off week, leave and holidays for single dates, work hours, move breaks, water, estimated sitting time, nudge settings, notifications |
 
 ## How the scores work
 
