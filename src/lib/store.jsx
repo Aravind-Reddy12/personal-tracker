@@ -22,6 +22,7 @@ export function emptyState() {
     gaming: [],
     rests: [],
     checkins: {},
+    fastDays: {}, // your own choice to fast (true) or not (false) on a day, over the app's suggestion
     fullDays: {}, // days marked complete although a main meal was skipped
     work: {
       week: ['Office', 'Office', 'Office', 'Office', 'WFH', 'Off', 'Off'],
@@ -104,6 +105,7 @@ export function StoreProvider({ children }) {
       if (on) fullDays[date] = true; else delete fullDays[date];
       return { ...s, fullDays };
     }),
+    setFastDay: (date, on) => update((s) => ({ ...s, fastDays: { ...s.fastDays, [date]: on } })),
     addActivity: (a) => update((s) => ({ ...s, activities: [...s.activities, { id: uid(), date: dayRef.current, time: at(), ...a }] })),
     addFood: (f) => update((s) => ({ ...s, foods: [...s.foods, { id: uid(), date: dayRef.current, time: at(), qty: 1, ...f }] })),
     setFoodQty: (id, qty) => update((s) => ({ ...s, foods: qty <= 0 ? s.foods.filter((x) => x.id !== id) : s.foods.map((x) => (x.id === id ? { ...x, qty } : x)) })),
@@ -164,7 +166,7 @@ export function demoState(base = emptyState()) {
   const pick = (n) => FOODS.find((f) => f.n === n);
   const meal = (date, m, time, names) => names.forEach((n) => { const f = pick(n); if (f) s.foods.push({ id: uid(), date, time, meal: m, qty: 1, ...f }); });
   const plan = ['Badminton', 'Gym', 'Walking', 'Badminton', null, 'Gym', 'Badminton'];
-  s.activities = []; s.foods = []; s.sleeps = []; s.gaming = []; s.rests = []; s.checkins = {}; s.fullDays = {}; s.workDays = {}; s.naps = []; s.weights = [];
+  s.activities = []; s.foods = []; s.sleeps = []; s.gaming = []; s.rests = []; s.checkins = {}; s.fullDays = {}; s.fastDays = {}; s.workDays = {}; s.naps = []; s.weights = [];
   for (let i = 13; i >= 0; i -= 1) {
     const d = addDays(today, -i);
     const kind = plan[i % 7];

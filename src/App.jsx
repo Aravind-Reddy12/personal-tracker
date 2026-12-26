@@ -8,6 +8,7 @@ import Tour, { TourOffer } from './Tour.jsx';
 import Today from './screens/Today.jsx';
 import Log from './screens/Log.jsx';
 import Food from './screens/Food.jsx';
+import Fasting from './screens/Fasting.jsx';
 import Sleep from './screens/Sleep.jsx';
 import Insights from './screens/Insights.jsx';
 import Goals from './screens/Goals.jsx';
@@ -107,6 +108,7 @@ export default function App() {
     today: <Today theme={theme} flipTheme={flipTheme} preview={preview} setPreview={setPreview} startTour={startTour} />,
     log: <Log query={query} />,
     food: <Food />,
+    fasting: <Fasting />,
     sleep: <Sleep />,
     insights: <Insights />,
     goals: <Goals setThemePref={setThemePref} setPreview={setPreview} startTour={startTour} />,
