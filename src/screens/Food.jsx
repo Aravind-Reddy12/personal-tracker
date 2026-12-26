@@ -1,9 +1,11 @@
 import { foodTarget } from '../lib/energy.js';
+import { skipsBreakfast } from '../lib/fasting.js';
 import { useMemo, useRef, useState } from 'react';
 import { uid, useStore } from '../lib/store.jsx';
 import { GLASS_ML, dayFood, dayWater, targets } from '../lib/calc.js';
 import { FOODS, SNACK_PICKS, foodKey, searchFoods } from '../lib/foods.js';
 import { addDays, fmtInt, nowTime, toMin, weekdayShort } from '../lib/time.js';
+import { FastingCard, TryFasting } from './Fasting.jsx';
 import { CardTitle, Bar, DayBar, Header, Icon, Sheet, Toggle, useToast } from '../ui.jsx';
 
 const MEALS = ['Breakfast', 'Lunch', 'Snacks', 'Dinner'];
@@ -27,7 +29,7 @@ export default function Food() {
   const toast = useToast();
   const searchRef = useRef(null);
   const [q, setQ] = useState('');
-  const [meal, setMeal] = useState(() => (isPast ? 'Lunch' : mealForNow()));
+  const [meal, setMeal] = useState(() => (isPast || (mealForNow() === 'Breakfast' && skipsBreakfast(state, today)) ? 'Lunch' : mealForNow()));
   const [custom, setCustom] = useState(null); // { ...food fields, was?: old name when editing, keep: save to the food list }
   const [editWater, setEditWater] = useState(false);
   const [mine, setMine] = useState(false);
@@ -37,6 +39,7 @@ export default function Food() {
   const over = day.k > t.kcal;
   const water = dayWater(state, today);
   const setWaterTarget = (n) => setProfile({ targets: { ...state.profile.targets, water: Math.max(1, Math.min(20, n)) } });
+  const fasted = (m) => m === 'Breakfast' && skipsBreakfast(state, today);
   const mealItems = (m) => day.items.filter((f) => f.meal === m);
 
   // Freshest values for a food: your edited version, then the built-in list, then what was logged.
@@ -133,6 +136,8 @@ export default function Food() {
         )}
       </div>
 
+      <FastingCard />
+
       <div className="card stack" data-tour="food">
         <div className="between" style={{ alignItems: 'center' }}>
           <CardTitle icon="drop">Water</CardTitle>
@@ -167,7 +172,7 @@ export default function Food() {
             const k = kcalOf(mealItems(m));
             return (
               <button key={m} type="button" className={`seg${meal === m ? ' on' : ''}`} aria-pressed={meal === m} onClick={() => setMeal(m)} style={{ height: 46, fontSize: 12, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1, padding: 0 }}>
-                {m}<span style={{ fontSize: 10, fontWeight: 500, opacity: 0.8 }}>{k ? `${fmtInt(k)} kcal` : '–'}</span>
+                {m}<span style={{ fontSize: 10, fontWeight: 500, opacity: 0.8 }}>{k ? `${fmtInt(k)} kcal` : fasted(m) ? 'Fasting' : '–'}</span>
               </button>
             );
           })}
@@ -214,7 +219,7 @@ export default function Food() {
                 <span style={{ fontSize: 14, fontWeight: 700 }}>{m} <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--mut)' }}>· {fmtInt(kcalOf(items))} kcal</span></span>
                 <button type="button" className="link" style={{ padding: '2px 0' }} onClick={() => pickMeal(m)}>+ Add</button>
               </div>
-              {items.length === 0 && <p className="sub" style={{ marginTop: 3 }}>Nothing yet</p>}
+              {items.length === 0 && <p className="sub" style={{ marginTop: 3 }}>{fasted(m) ? 'Fasting, so it does not count as a missing meal' : 'Nothing yet'}</p>}
               {items.map((f) => (
                 <div key={f.id} className="row" style={{ marginTop: 6, gap: 6 }}>
                   <span style={{ flex: 1, minWidth: 0, fontSize: 13, color: 'var(--ink2)' }}>{f.n} <span className="mut">· {Math.round(f.k * f.qty)} kcal</span></span>
@@ -228,6 +233,7 @@ export default function Food() {
           );
         })}
       </div>
+      <TryFasting />
       <p className="sub">Calories are typical home-style portions. Restaurant food often has 20 to 30% more oil.</p>
 
       {mine && !custom && (

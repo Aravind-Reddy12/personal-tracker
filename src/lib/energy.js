@@ -1,6 +1,7 @@
 // Energy balance: what the body burns, the calorie deficit from logged food, and when a target
 // weight would be reached. All estimates. Pure functions of the stored data, like calc.js.
 import { bmi, dayActivity, dayFood, latestWeight } from './calc.js';
+import { skipsBreakfast } from './fasting.js';
 import { addDays, dateKey, lastNDays, parseKey, weekdayIndex } from './time.js';
 
 export const KCAL_PER_KG = 7700;
@@ -29,25 +30,28 @@ export function restingBurn({ kg, cm, age, sex }) {
   return Math.round((10 * kg + 6.25 * cm - 5 * (age ?? DEFAULT_AGE) + s) / 10) * 10;
 }
 
+/** Resting burn on `date`, from your details and the weight you had then. */
+export const restOn = (state, date) => restingBurn({ kg: latestWeight(state, date), cm: state.profile.heightCm, age: ageOn(state.profile.birth, date), sex: state.profile.sex });
+
 /** Workout calories on top of resting. Logged MET calories already include about 1 kcal/kg/h of rest. */
 export const netWorkout = (a, kg) => Math.max(0, a.kcal - (kg * a.min) / 60);
 
-/** A day counts once breakfast, lunch and dinner are logged, or you say it is complete. */
+/** A day counts once breakfast (unless you fasted), lunch and dinner are logged, or you say it is complete. */
 export function isFullDay(state, date) {
   const items = dayFood(state, date).items;
   if (!items.length) return false;
-  return !!state.fullDays?.[date] || MAIN_MEALS.every((m) => items.some((f) => f.meal === m));
+  return !!state.fullDays?.[date] || missingMeals(state, date).length === 0;
 }
 
 export function missingMeals(state, date) {
   const items = dayFood(state, date).items;
-  return MAIN_MEALS.filter((m) => !items.some((f) => f.meal === m));
+  return MAIN_MEALS.filter((m) => !items.some((f) => f.meal === m) && !(m === 'Breakfast' && skipsBreakfast(state, date)));
 }
 
 /** One day's burn, food and balance. `deficit` is negative when you ate more than you burned. */
 export function dayEnergy(state, date, adjust = scaleAdjust(state, date)) {
   const kg = latestWeight(state, date);
-  const rest = restingBurn({ kg, cm: state.profile.heightCm, age: ageOn(state.profile.birth, date), sex: state.profile.sex });
+  const rest = restOn(state, date);
   const living = Math.round(rest * 0.2);
   const workout = Math.round(dayActivity(state, date).items.reduce((a, x) => a + netWorkout(x, kg), 0));
   const burned = rest + living + workout + adjust;

@@ -27,6 +27,7 @@ It works offline after the first load.
 | Today | Body and Mind scores, rest advice, sleep, gaming vs cap, calorie deficit and what is left to eat, weight goal with expected date, desk time, today's log |
 | Quick log (+) | Activities with calorie estimate (MET × intensity × your weight), gaming (manual or live timer), rest, daily check-in |
 | Food | About 140 common Indian foods with calories and macros, per-meal log with portions, your own custom foods, and water for the whole day |
+| Fasting | Optional, off at first. Eating window, a timer since your last meal, and whether today or tomorrow suits a fast |
 | Sleep & rest | "Going to bed" / "I'm awake" timer or manual times, quality, 7-night chart, sleep debt, training vs rest week |
 | Streaks | Daily (deficit, bedtime, logging) and weekly (workouts, gaming under your cap) streaks that start by themselves, with targets you can change |
 | Week report | Monday to Sunday against your goals, changes from the week before, best day and one thing to work on |
@@ -78,8 +79,18 @@ All of it is an estimate, in `src/lib/energy.js`.
 - **Day's burn**: resting burn x 1.2 for desk work and moving around, plus workouts with the resting
   part taken out so it is not counted twice.
 - **Full days**: only days with breakfast, lunch and dinner logged (or marked complete) go into averages.
+  On a fasting day breakfast can be skipped.
 - **Food target**: burn minus your planned deficit, never below resting burn. A calorie goal you add
   yourself replaces it. No deficit is planned under 18, below BMI 18.5 or at your target weight.
 - **Goal date**: weight to lose x 7,700 kcal per kg, divided by the daily deficit.
 - **Scale correction**: after a skipped first week plus 3 weeks of weigh-ins, the gap between the scale
   and the logged food corrects your burn, by at most 400 kcal a day.
+
+## How fasting works
+
+In `src/lib/fasting.js`. Off until turned on, and never offered under 18 or below BMI 18.5.
+
+- **Window**: 12, 14 or 16 hours without food, counted from the time you finish dinner.
+- **Suggestion**: a fast suits a morning after 6+ hours of sleep and at least your resting burn eaten the
+  day before, with no badminton or gym before the window opens. You can overrule it for any day.
+- **Counting**: changing or turning off the settings only affects days from then on.

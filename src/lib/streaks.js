@@ -3,7 +3,7 @@
 import {
   LEARN_NIGHTS, bedClock, bedMin, bedTarget, bodyScore, dayActivity, dayFood, dayGaming, daySleep, isNight, isWorkMode, mindScore, targets, workMode,
 } from './calc.js';
-import { dayEnergy, fmtDay, foodTarget, noPlanReason, scaleAdjust } from './energy.js';
+import { dayEnergy, fmtDay, foodTarget, missingMeals, noPlanReason, scaleAdjust } from './energy.js';
 import { hasAnyLog } from './insights.js';
 import { addDays, fmtDur, fmtInt, weekdayIndex } from './time.js';
 
@@ -193,7 +193,7 @@ function nextStep(s, { state, today, bed, e }) {
   if (s.id === 'deficit') {
     if (!e) return 'Log breakfast, lunch and dinner to start.';
     if (e.logged && e.deficit <= 0) return `You are over what you burn today.${s.n > 0 ? ' One day over is fine.' : ''}${free}`;
-    if (!e.full) return `Log breakfast, lunch and dinner and stay under ${fmtInt(e.burned)} kcal to make it ${s.n + 1}.${free}`;
+    if (!e.full) return `Log ${missingMeals(state, today).join(', ').replace(/, ([^,]*)$/, ' and $1').toLowerCase()} and stay under ${fmtInt(e.burned)} kcal to make it ${s.n + 1}.${free}`;
     if (e.eaten < MIN_KCAL) return `You have eaten under ${fmtInt(MIN_KCAL)} kcal, so today won't count yet. Have a proper meal.${free}`;
     return `Today makes it ${s.n + 1} if you stay under ${fmtInt(e.burned)} kcal.${free}`;
   }
