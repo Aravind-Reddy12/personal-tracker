@@ -243,8 +243,8 @@ export function patterns(state, today) {
     if (diff >= 150) out.push({ tone: 'warn', t: `After short sleep you eat about ${fmtInt(diff)} kcal more that day. An earlier night helps your deficit too.` });
   }
 
-  // Desk breaks.
-  const office = days.slice(-7).filter((d) => isWorkMode(workMode(state, d)) && state.workDays[d]);
+  // Desk breaks, over work days with any logged (a day can hold only water).
+  const office = days.slice(-7).filter((d) => isWorkMode(workMode(state, d)) && state.workDays[d]?.breaks?.length);
   if (office.length >= 2) {
     const a = avg(office.map((d) => workDay(state, d).breaks));
     out.push({ tone: a >= 5 ? 'good' : 'warn', t: `You take about ${a.toFixed(1)} move breaks per work day.${a < 5 ? ' Aim for one every hour.' : ''}` });

@@ -29,7 +29,7 @@ export function activityLoad(a) {
 
 export const HARD_DAY_LOAD = 45;
 
-export const DEFAULT_TARGETS = { kcal: 2200, protein: 110, carbs: 260, fat: 70, sleep: 450, gaming: 120 };
+export const DEFAULT_TARGETS = { kcal: 2200, protein: 110, carbs: 260, fat: 70, sleep: 450, gaming: 120, water: 10 };
 
 export function targets(state) {
   const t = { ...DEFAULT_TARGETS, ...(state.profile.targets || {}) };
@@ -61,6 +61,12 @@ export function dayFood(state, date) {
   const sum = (k) => items.reduce((a, x) => a + x[k] * (x.qty ?? 1), 0);
   return { items, k: sum('k'), p: sum('p'), c: sum('c'), f: sum('f') };
 }
+
+/** One glass, in ml. */
+export const GLASS_ML = 250;
+
+/** Glasses of water on a date, office or not. Kept in workDays, where office glasses have always been saved. */
+export const dayWater = (state, date) => state.workDays[date]?.water || 0;
 
 export function dayActivity(state, date) {
   const items = onDay(state.activities, date);

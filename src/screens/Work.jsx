@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useStore } from '../lib/store.jsx';
-import { DAY_MODES, MODE_LABEL, WORK_MODES, isWorkMode, leaveDays, weekMode, workDay, workMode } from '../lib/calc.js';
+import { DAY_MODES, MODE_LABEL, WORK_MODES, isWorkMode, leaveDays, targets, weekMode, workDay, workMode } from '../lib/calc.js';
 import { WEEKDAYS, addDays, fmtClock, fmtDur, fmtLongDate, nowTime, toMin, weekdayIndex } from '../lib/time.js';
 import { Icon, Toggle, useToast } from '../ui.jsx';
 
 const TOGGLES = [
   ['move', 'Move break every 60 min', 'Nudge to stand, stretch or walk 2 min while at your desk'],
   ['eye', 'Eye break, 20-20-20', 'Every 20 min, look 20 feet away for 20 seconds'],
-  ['water', 'Water reminders', '8 glasses across work hours'],
+  ['water', 'Water reminders', 'During work hours, until you reach your daily target'],
   ['stress', 'Ask about work stress', 'Adds a work stress question to your daily check-in'],
   ['quietFri', 'Quiet on WFH days', 'Fewer nudges, a longer walk at lunch instead'],
 ];
@@ -60,7 +60,7 @@ export default function Work() {
         <div className="grid3">
           <div><p className="big" style={{ fontSize: 20 }}>{fmtDur(day.sitting)}</p><p className="sub" style={{ marginTop: 2 }}>Sitting (est.)</p></div>
           <div><p className="big" style={{ fontSize: 20 }}>{day.breaks} of {day.breaksGoal}</p><p className="sub" style={{ marginTop: 2 }}>Move breaks</p></div>
-          <div><p className="big" style={{ fontSize: 20 }}>{day.water} of 8</p><p className="sub" style={{ marginTop: 2 }}>Glasses of water</p></div>
+          <div><p className="big" style={{ fontSize: 20 }}>{day.water} of {targets(state).water}</p><p className="sub" style={{ marginTop: 2 }}>Water, whole day</p></div>
         </div>
         <div style={{ display: 'flex', gap: 3, height: 10 }}>
           {day.strip.map((s, i) => (

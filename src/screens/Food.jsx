@@ -1,7 +1,7 @@
 import { foodTarget } from '../lib/energy.js';
 import { useMemo, useRef, useState } from 'react';
 import { uid, useStore } from '../lib/store.jsx';
-import { dayFood, targets } from '../lib/calc.js';
+import { GLASS_ML, dayFood, dayWater, targets } from '../lib/calc.js';
 import { FOODS, SNACK_PICKS, foodKey, searchFoods } from '../lib/foods.js';
 import { addDays, fmtInt, nowTime, toMin, weekdayShort } from '../lib/time.js';
 import { Bar, DayBar, Header, Icon, Sheet, Toggle, useToast } from '../ui.jsx';
@@ -23,17 +23,20 @@ const kcalOf = (list) => list.reduce((a, f) => a + f.k * (f.qty ?? 1), 0);
 const blank = (n = '') => ({ n, portion: '1 serving', k: '', p: '', c: '', f: '', keep: true });
 
 export default function Food() {
-  const { state, today, isPast, addFood, addFoods, removeFood, setFoodQty, addCustomFood, updateCustomFood, removeCustomFood } = useStore();
+  const { state, today, isPast, addFood, addFoods, removeFood, setFoodQty, addWater, setProfile, addCustomFood, updateCustomFood, removeCustomFood } = useStore();
   const toast = useToast();
   const searchRef = useRef(null);
   const [q, setQ] = useState('');
   const [meal, setMeal] = useState(() => (isPast ? 'Lunch' : mealForNow()));
   const [custom, setCustom] = useState(null); // { ...food fields, was?: old name when editing, keep: save to the food list }
+  const [editWater, setEditWater] = useState(false);
   const [mine, setMine] = useState(false);
   const t = { ...targets(state), kcal: foodTarget(state, today) };
   const day = dayFood(state, today);
   const results = searchFoods(q, state.customFoods).slice(0, 15);
   const over = day.k > t.kcal;
+  const water = dayWater(state, today);
+  const setWaterTarget = (n) => setProfile({ targets: { ...state.profile.targets, water: Math.max(1, Math.min(20, n)) } });
   const mealItems = (m) => day.items.filter((f) => f.meal === m);
 
   // Freshest values for a food: your edited version, then the built-in list, then what was logged.
@@ -127,6 +130,34 @@ export default function Food() {
         </div>
         {day.k > 0 && day.p < t.protein * 0.6 && !over && (
           <p className="sub">{Math.round(t.protein - day.p)} g protein to go. Eggs, paneer, dal, curd or chicken help.</p>
+        )}
+      </div>
+
+      <div className="card stack">
+        <div className="between" style={{ alignItems: 'center' }}>
+          <div className="row" style={{ gap: 8 }}><Icon name="drop" size={18} color="var(--wat)" /><p className="lbl">Water</p></div>
+          <button type="button" className="link" aria-expanded={editWater} onClick={() => setEditWater(!editWater)} style={{ minHeight: 44, margin: '-10px 0' }}>{editWater ? 'Done' : 'Change target'}</button>
+        </div>
+        <div className="between">
+          <p className="big" style={{ fontSize: 30 }}>{water} <span className="unit" style={{ fontSize: 14 }}>of {t.water} glasses</span></p>
+          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--watInk)' }}>{+((water * GLASS_ML) / 1000).toFixed(2)} L</span>
+        </div>
+        <div className="glasses" role="img" aria-label={`${water} of ${t.water} glasses of water`}>
+          {Array.from({ length: Math.max(t.water, water) }, (_, i) => <span key={i} className={i < water ? 'on' : undefined} />)}
+        </div>
+        <div className="row">
+          <button type="button" className="minus" aria-label="Remove a glass of water" disabled={!water} onClick={() => addWater(today, -1)}>−</button>
+          <button type="button" className="btn wat" onClick={() => addWater(today)}>+ Glass of water</button>
+        </div>
+        {editWater && (
+          <div className="between" style={{ alignItems: 'center', borderTop: '1px solid var(--line)', paddingTop: 12 }}>
+            <div><p style={{ fontSize: 14, fontWeight: 600 }}>Daily target</p><p className="sub">1 glass is {GLASS_ML} ml</p></div>
+            <div className="stepper" style={{ width: 132 }}>
+              <button type="button" aria-label="Lower water target" disabled={t.water <= 1} onClick={() => setWaterTarget(t.water - 1)}>−</button>
+              <span>{t.water}</span>
+              <button type="button" aria-label="Raise water target" disabled={t.water >= 20} onClick={() => setWaterTarget(t.water + 1)}>+</button>
+            </div>
+          </div>
         )}
       </div>
 
