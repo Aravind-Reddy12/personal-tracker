@@ -114,7 +114,7 @@ export default function Today({ theme, flipTheme }) {
         </div>
         <Icon name="chev" size={18} color="var(--mut)" />
       </a>
-      <div className="grid3" style={{ gap: 6 }} role="group" aria-label={isPast ? 'Work mode that day' : 'Work mode today'}>
+      <div className="grid4" style={{ gap: 6 }} role="group" aria-label={isPast ? 'Work mode that day' : 'Work mode today'}>
         {DAY_MODES.map((m) => (
           <button key={m} type="button" className={`seg${work.mode === m ? ' on' : ''}`} style={{ height: 34, fontSize: 12 }} aria-pressed={work.mode === m}
             onClick={() => setDayMode(today, work.mode === m || m === weekMode(state, today) ? null : m)}>{m}</button>

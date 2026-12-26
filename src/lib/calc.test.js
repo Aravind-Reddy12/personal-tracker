@@ -107,6 +107,12 @@ describe('work day', () => {
     expect(workDay(s, today, 15 * 60).sitting).toBe(0);
     expect(leaveDays(s, today)).toEqual([today]);
   });
+  it('treats a holiday as no work, without counting it as leave', () => {
+    const s = withDays((x) => { x.work.week = Array(7).fill('Office'); x.workDays[today] = { breaks: [], water: 0, mode: 'Holiday' }; });
+    expect(workMode(s, today)).toBe('Holiday');
+    expect(workDay(s, today, 15 * 60).sitting).toBe(0);
+    expect(leaveDays(s, today)).toEqual([]);
+  });
   it('is zero on a day off', () => {
     const s = withDays((x) => { x.work.week = Array(7).fill('Off'); });
     expect(workDay(s, today, 12 * 60).sitting).toBe(0);
