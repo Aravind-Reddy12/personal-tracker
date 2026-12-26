@@ -130,7 +130,7 @@ export default function Today({ theme, flipTheme, preview, setPreview, startTour
   const backupDue = !isPast && daysLogged >= 5 && (!lastBackup || (Date.parse(today) - Date.parse(lastBackup)) / 86400000 >= 7);
 
   const log = [
-    ...act.items.map((a) => ({ id: a.id, list: 'activities', t: a.time, c: 'var(--acc)', what: `${a.kind}, ${a.min} min`, v: `${a.kcal} kcal` })),
+    ...act.items.map((a) => ({ id: a.id, list: 'activities', t: a.time, c: 'var(--acc)', what: a.steps ? `${a.kind}, ${fmtInt(a.steps)} steps` : `${a.kind}, ${a.min} min`, v: `${a.kcal} kcal` })),
     ...['Breakfast', 'Lunch', 'Snacks', 'Dinner'].map((m) => food.items.filter((f) => f.meal === m)).filter((l) => l.length).map((l) => ({
       id: l[0].id, meal: true, t: l[0].time, c: 'var(--warn)', what: l.map((f) => (f.qty !== 1 ? `${f.n} ×${f.qty}` : f.n)).join(', '), v: `${fmtInt(l.reduce((a, f) => a + f.k * f.qty, 0))} kcal`,
     })),
