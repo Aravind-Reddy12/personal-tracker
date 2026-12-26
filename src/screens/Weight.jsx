@@ -3,7 +3,7 @@ import { useStore } from '../lib/store.jsx';
 import { latestWeight } from '../lib/calc.js';
 import { fmtDay, noPlanReason, projection, sortedWeights, weightGoal } from '../lib/energy.js';
 import { WEEKDAYS, addDays, fmtInt, parseKey, weekdayShort } from '../lib/time.js';
-import { Header, useToast } from '../ui.jsx';
+import { CardTitle, Header, useToast } from '../ui.jsx';
 
 const DAY = 86400000;
 
@@ -100,7 +100,7 @@ export default function Weight() {
 
       {last && (
         <div className="card">
-          <div className="between"><p className="lbl">All weigh-ins</p><span className="sub">tap one to fix it</span></div>
+          <div className="between"><CardTitle icon="pen">All weigh-ins</CardTitle><span className="sub">tap one to fix it</span></div>
           {[...list].reverse().map((w, i, all) => {
             const prev = all[i + 1];
             const d = prev ? Math.round((w.kg - prev.kg) * 10) / 10 : null;
@@ -120,7 +120,7 @@ export default function Weight() {
       )}
 
       <div className="card stack">
-        <p className="lbl">Weekly weigh-in day</p>
+        <CardTitle icon="bell">Weekly weigh-in day</CardTitle>
         <div className="grid7" style={{ gap: 4 }}>
           {WEEKDAYS.map((d, i) => <button key={d} type="button" className={`seg${day === i ? ' on' : ''}`} style={{ height: 44, fontSize: 12, padding: 0 }} aria-pressed={day === i} onClick={() => setProfile({ weighDay: day === i ? null : i })}>{d}</button>)}
         </div>

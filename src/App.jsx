@@ -74,8 +74,8 @@ function Onboarding() {
 
 /** Colour behind the phone's status bar: the top of the sky, or the plain background. */
 const BAR_COLOR = {
-  dk: { usual: '#0C110F', mind: '#071A33', body: '#322942', both: '#0A0A14' },
-  lt: { usual: '#F2F4F1', mind: '#7CC4FF', body: '#D9CED6', both: '#B3AED0' },
+  dk: { usual: '#0C110F', calm: '#0B2422', mind: '#071A33', body: '#322942', both: '#0A0A14' },
+  lt: { usual: '#F2F4F1', calm: '#BFE3DC', mind: '#7CC4FF', body: '#D9CED6', both: '#B3AED0' },
 };
 
 export default function App() {

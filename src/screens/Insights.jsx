@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../lib/store.jsx';
 import { balanceInsights, patterns, scoreSeries, summaryTiles } from '../lib/insights.js';
 import { fmtInt } from '../lib/time.js';
-import { Bar, Header, LinkRow } from '../ui.jsx';
+import { CardTitle, Bar, Header, LinkRow } from '../ui.jsx';
 
 const W = 290;
 const x = (i, n) => 12 + (i * (W - 24)) / Math.max(1, n - 1);
@@ -51,12 +51,12 @@ function DeficitCard({ b, range }) {
   const most = Math.max(1, ...b.compare.flat().map((c) => Math.abs(c.v)));
   const span = range === 'Week' ? 'week' : 'month';
   if (!b.points.some((p) => p.eaten)) {
-    return <div className="card stack"><p className="lbl">Calorie deficit</p><p className="empty" style={{ padding: 0 }}>Log your meals for a few days and your deficit trend shows up here.</p></div>;
+    return <div className="card stack"><CardTitle icon="food">Calorie deficit</CardTitle><p className="empty" style={{ padding: 0 }}>Log your meals for a few days and your deficit trend shows up here.</p></div>;
   }
   return (
     <div className="card stack">
       <div>
-        <p className="lbl">Average daily deficit</p>
+        <CardTitle icon="food">Average daily deficit</CardTitle>
         {b.days > 0
           ? <p className="big" style={{ fontSize: 30, marginTop: 2 }}>{fmtInt(Math.abs(b.deficit))} <span className="unit">kcal{b.deficit < 0 ? ' over' : ''} · {b.inDeficit} of {b.days} full days in deficit</span></p>
           : <p className="sub">No full days yet. A day counts once breakfast, lunch and dinner are logged.</p>}
@@ -123,7 +123,7 @@ export default function Insights() {
 
       <div className="card stack" data-tour="insights" style={{ gap: 8 }}>
         <div className="between">
-          <p className="lbl">Body and Mind score</p>
+          <CardTitle icon="pulse">Body and Mind score</CardTitle>
           <div className="row" style={{ gap: 12, fontSize: 12, color: 'var(--ink2)' }}>
             <span className="row" style={{ gap: 5 }}><svg width="16" height="4" aria-hidden="true"><path d="M0 2H16" stroke="var(--acc)" strokeWidth="2.5" /></svg>Body</span>
             <span className="row" style={{ gap: 5 }}><svg width="16" height="4" aria-hidden="true"><path d="M0 2H16" stroke="var(--warn)" strokeWidth="2.5" strokeDasharray="4 3" /></svg>Mind</span>
@@ -168,7 +168,7 @@ export default function Insights() {
       </div>
 
       <div className="card stack" style={{ gap: 10 }}>
-        <p className="lbl">Patterns we noticed</p>
+        <CardTitle icon="eye">Patterns we noticed</CardTitle>
         {pats.length === 0 && <p className="empty" style={{ padding: 0 }}>Log for a week or so and patterns will show up here, such as how gaming affects your next day.</p>}
         {pats.map((p, i) => (
           <div key={i} className="row" style={{ alignItems: 'flex-start' }}>

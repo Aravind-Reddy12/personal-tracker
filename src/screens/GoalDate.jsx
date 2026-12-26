@@ -2,7 +2,7 @@ import { useStore } from '../lib/store.jsx';
 import { bmi, latestWeight } from '../lib/calc.js';
 import { DEFICITS, dayEnergy, fmtDay, minTargetKg, noPlanReason, planDeficit, projection, sortedWeights, weightGoal } from '../lib/energy.js';
 import { fmtInt } from '../lib/time.js';
-import { Header, LinkRow, Note } from '../ui.jsx';
+import { CardTitle, Header, LinkRow, Note } from '../ui.jsx';
 
 export const NO_PLAN = {
   young: ['No deficit plan under 18', 'Growing bodies need the energy. The app still shows your calorie balance.'],
@@ -56,7 +56,7 @@ export default function GoalDate() {
 
       <div className="card stack">
         <div className="between" style={{ alignItems: 'center' }}>
-          <p className="lbl">Target weight</p>
+          <CardTitle icon="target">Target weight</CardTitle>
           <div className="stepper" style={{ width: 170 }}>
             <button type="button" aria-label="Lower target" disabled={!!goal && goal.target <= min} onClick={() => setTarget(goal ? goal.target - 0.5 : kg - 1)}>−</button>
             <span>{goal ? `${goal.target.toFixed(1)} kg` : 'Not set'}</span>
@@ -85,7 +85,7 @@ export default function GoalDate() {
 
       {why !== 'young' && why !== 'light' && (
         <div className="card stack">
-          <p className="lbl">Daily deficit to aim for</p>
+          <CardTitle icon="food">Daily deficit to aim for</CardTitle>
           <div className="grid3">
             {DEFICITS.map(([l, k]) => (
               <button key={k} type="button" className={`seg${plan === k ? ' on' : ''}`} style={{ height: 48 }} aria-pressed={plan === k} onClick={() => setProfile({ deficit: k })}>{l}<span style={{ display: 'block', fontSize: 12, fontWeight: 500 }}>{k} kcal</span></button>

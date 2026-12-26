@@ -108,6 +108,58 @@ function NorthernLights() {
   );
 }
 
+/** A row of pines standing on `ground`, uneven in height and spacing but the same every time. */
+function pines({ count, step, start, ground, height, seed }) {
+  return Array.from({ length: count }, (_, i) => {
+    const h = height * (0.72 + 0.28 * Math.sin(i * 2.3 + seed) + 0.12 * Math.sin(i * 5.1 + seed));
+    const x = start + i * step + step * 0.25 * Math.sin(i * 3.7 + seed);
+    const w = h * 0.2;
+    const at = (dx, up) => `${n1(x + dx * w)} ${n1(ground - up * h)}`;
+    return `M${at(0, 1)}L${at(0.55, 0.66)}L${at(0.28, 0.68)}L${at(0.8, 0.36)}L${at(0.42, 0.38)}L${at(1, 0)}L${at(-1, 0)}L${at(-0.42, 0.38)}L${at(-0.8, 0.36)}L${at(-0.28, 0.68)}L${at(-0.55, 0.66)}Z`;
+  }).join('');
+}
+
+const FAR_PINES = pines({ count: 26, step: 17, start: -14, ground: 172, height: 46, seed: 1 });
+const NEAR_PINES = pines({ count: 15, step: 30, start: -12, ground: 204, height: 74, seed: 4 });
+const FIREFLIES = [[52, 128], [96, 104], [148, 140], [187, 112], [226, 134], [262, 98], [306, 126], [348, 108], [128, 84], [332, 146], [20, 100], [208, 88]];
+
+/** An ordinary day: a quiet pine forest, with fireflies at night and birds in the morning. */
+function Forest({ dark }) {
+  const c = dark
+    ? { glow: ['#4FB79C', 0.42], far: '#16413A', near: '#0C2B27', mist: ['#7FCBB6', 0.2] }
+    : { glow: ['#FFFFFF', 0.95], far: '#9CCABD', near: '#6FAE9D', mist: ['#FFFFFF', 0.6] };
+  return (
+    <>
+      {dark && <Stars color="#D6EFE6" count={11} slow />}
+      <Layer move="sky-breathe" at={[250, 150]}>
+        <Grad id="sky-glow" round stops={[[0, c.glow[0], c.glow[1]], [1, c.glow[0], 0]]} />
+        <ellipse cx="250" cy="150" rx="210" ry="80" fill="url(#sky-glow)" />
+      </Layer>
+      <Layer><path d={`${FAR_PINES}M0 170V340H390V170Z`} fill={c.far} /></Layer>
+      <Layer move="sky-drift">
+        <Grad id="sky-mist" round stops={[[0, c.mist[0], c.mist[1]], [1, c.mist[0], 0]]} />
+        <ellipse cx="170" cy="160" rx="230" ry="20" fill="url(#sky-mist)" />
+      </Layer>
+      <Layer><path d={`${NEAR_PINES}M0 202V340H390V202Z`} fill={c.near} /></Layer>
+      <Layer>
+        <Grad id="sky-floor" stops={[[0, 'var(--bg)', 0], [0.82, 'var(--bg)', 1]]} />
+        <rect y="170" width={W} height="190" fill="url(#sky-floor)" />
+      </Layer>
+      {dark && [0, 1, 2, 3].map((g) => (
+        <Layer key={g} move="sky-firefly" delay={g * 2.3}>
+          {g === 0 && <Grad id="sky-fly" round stops={[[0, '#FBFFD0', 1], [0.25, '#E3F58A', 0.85], [1, '#C6E86A', 0]]} />}
+          {FIREFLIES.map(([x, y], i) => i % 4 === g && <circle key={x} cx={x} cy={y} r="6" fill="url(#sky-fly)" />)}
+        </Layer>
+      ))}
+      {!dark && (
+        <Layer move="sky-birds">
+          <path d="M214 82q6-7 11 0q6-7 11 0M242 94q5-6 9 0q5-6 9 0M196 98q4-5 8 0q4-5 8 0" fill="none" stroke="#3F7F70" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </Layer>
+      )}
+    </>
+  );
+}
+
 const CLOUD = 'M0 34a17 17 0 0 1 17-17a25 25 0 0 1 47-7a19 19 0 0 1 29 13a13 13 0 0 1 6 25H14A14 14 0 0 1 0 34Z';
 
 function ClearSky() {
@@ -198,6 +250,7 @@ export default function Sky({ look, dark }) {
   return (
     <div className="sky" aria-hidden="true">
       <div className="sky-scene">
+        {look === 'calm' && <Forest dark={dark} />}
         {look === 'mind' && (dark ? <NorthernLights /> : <ClearSky />)}
         {look === 'body' && <Crescent dark={dark} />}
         {look === 'both' && <Eclipse dark={dark} />}

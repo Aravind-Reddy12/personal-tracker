@@ -1,7 +1,7 @@
 import { useStore } from '../lib/store.jsx';
 import { dayEnergy, isFullDay, missingMeals, recentBalance, scaleAdjust } from '../lib/energy.js';
 import { fmtInt, fmtLongDate, lastNDays, weekdayShort } from '../lib/time.js';
-import { DayBar, Header } from '../ui.jsx';
+import { CardTitle, DayBar, Header } from '../ui.jsx';
 
 function Part({ color, label, hint, value }) {
   return (
@@ -36,7 +36,7 @@ export default function Energy() {
       <DayBar />
 
       <div className="card">
-        <p className="lbl" style={{ marginBottom: 12 }}>{isPast ? 'Burned that day' : 'Burned today'}</p>
+        <CardTitle icon="flame" style={{ marginBottom: 12 }}>{isPast ? 'Burned that day' : 'Burned today'}</CardTitle>
         <div role="img" aria-label={`At rest ${e.rest}, daily living ${e.living}, workouts ${e.workout} kcal`} style={{ display: 'flex', gap: 2, height: 12, borderRadius: 6, overflow: 'hidden' }}>
           <div style={{ flex: e.rest, background: 'var(--acc)' }} />
           <div style={{ flex: e.living, background: 'var(--mut)' }} />
@@ -63,7 +63,7 @@ export default function Energy() {
       </div>
 
       <div className="card stack">
-        <div className="between"><p className="lbl">When you were in deficit</p><span className="sub">tap a day</span></div>
+        <div className="between"><CardTitle icon="chart">When you were in deficit</CardTitle><span className="sub">tap a day</span></div>
         {recent.days > 0
           ? <p className="big" style={{ fontSize: 22 }}>{recent.inDeficit} of {recent.days} <span className="unit">full days · average {recent.deficit >= 0 ? `${fmtInt(recent.deficit)} kcal` : `${fmtInt(-recent.deficit)} over`}</span></p>
           : <p className="empty" style={{ padding: 0 }}>Log breakfast, lunch and dinner for a day and it shows up here tomorrow.</p>}

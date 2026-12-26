@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../lib/store.jsx';
 import { ACTIVITIES, CHECKS, NAP_KINDS, burnKcal, dayGaming, latestWeight, targets, walkFromSteps } from '../lib/calc.js';
 import { dateKey, fmtDur, fmtInt, nowTime, spanMin, fromMin, toMin } from '../lib/time.js';
-import { DayBar, Scale, useToast } from '../ui.jsx';
+import { CardTitle, DayBar, Scale, useToast } from '../ui.jsx';
 
 const TYPES = ['Activity', 'Food', 'Sleep', 'Gaming', 'Rest', 'Weight'];
 const LINKS = { Food: '#/food', Sleep: '#/sleep', Weight: '#/weight' };
@@ -114,7 +114,7 @@ export default function Log({ query }) {
 
       {type === 'Activity' && (
         <div className="card stack" data-tour="log" style={{ gap: 14 }}>
-          <p className="lbl">Activity</p>
+          <CardTitle icon="pulse">Activity</CardTitle>
           <div className="chips">
             {Object.keys(ACTIVITIES).map((n) => (
               <button key={n} type="button" className={`chip${kind === n ? ' on' : ''}`} aria-pressed={kind === n} onClick={() => setKind(kind === n ? null : n)}>{n}</button>
@@ -160,7 +160,7 @@ export default function Log({ query }) {
 
       {type === 'Gaming' && (
         <div className="card stack" style={{ gap: 14 }}>
-          <p className="lbl">Gaming on laptop</p>
+          <CardTitle icon="game">Gaming on laptop</CardTitle>
           {timing ? (
             <div className="stack">
               <div className="between" style={{ alignItems: 'center' }}>
@@ -186,7 +186,7 @@ export default function Log({ query }) {
 
       {type === 'Rest' && (
         <div className="card stack">
-          <p className="lbl">Rest</p>
+          <CardTitle icon="moon">Rest</CardTitle>
           {RESTS.map((n) => (
             <button key={n} type="button" className={`seg${rest === n ? ' on' : ''}`} aria-pressed={rest === n} onClick={() => setRest(rest === n ? null : n)} style={{ minHeight: 52, textAlign: 'left', padding: '0 14px', fontSize: 14, color: 'var(--ink)' }}>{n}</button>
           ))}
@@ -200,7 +200,7 @@ export default function Log({ query }) {
       )}
 
       <div className="card stack" style={{ gap: 10, scrollMarginTop: 16 }} ref={checkinRef}>
-        <div className="between"><p className="lbl">Daily check-in</p><span className="sub">{Object.keys(ci).length ? 'Saved' : '10 seconds'}</span></div>
+        <div className="between"><CardTitle icon="sun">Daily check-in</CardTitle><span className="sub">{Object.keys(ci).length ? 'Saved' : '10 seconds'}</span></div>
         {['Body', 'Mind'].map((g) => (
           <div key={g} className="stack" style={{ gap: 8 }}>
             <p className="lbl sm" style={{ textTransform: 'uppercase', letterSpacing: '.06em' }}>{g}</p>

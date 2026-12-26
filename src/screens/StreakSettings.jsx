@@ -3,7 +3,7 @@ import { useStore } from '../lib/store.jsx';
 import { bedClock, bedTarget, targets } from '../lib/calc.js';
 import { BREAKS_GOAL, allStreaks, streakSettings } from '../lib/streaks.js';
 import { fmtDur } from '../lib/time.js';
-import { Header, Icon, Note, Toggle } from '../ui.jsx';
+import { CardTitle, Header, Icon, Note, Toggle } from '../ui.jsx';
 
 function Stepper({ text, less, more, lessLabel, moreLabel }) {
   return (
@@ -47,7 +47,7 @@ export default function StreakSettings() {
       <Header back="#/streaks" eyebrow="Streaks" title="Adjust your streaks" />
       <Note tone="good" icon="flame" title="These started on their own" text="You don't need to set anything. Change a target or turn one off if you like." />
       <div className="card stack">
-        <p className="lbl">Daily</p>
+        <CardTitle icon="sun">Daily</CardTitle>
         {row('deficit', 'food', 'In a calorie deficit', 'A bigger deficit earns nothing extra')}
         {row('bed', 'moon', 'In bed on time', bed.own ? 'The time you set' : bed.at === null ? 'Set from your average after 3 nights' : `Your average, ${bedClock(bed.average)}, rounded up`, (
           <>
@@ -58,12 +58,12 @@ export default function StreakSettings() {
         {row('log', 'pen', 'Logging', 'Anything logged that day')}
       </div>
       <div className="card stack">
-        <p className="lbl">Weekly, rest days never break these</p>
+        <CardTitle icon="flame">Weekly, rest days never break these</CardTitle>
         {row('workout', 'pulse', 'Workouts', 'Walks, badminton and gym all count, from 20 min', days('workoutDays', 'workouts'))}
         {row('gaming', 'game', `Gaming under ${fmtDur(t.gaming)}`, 'Your daily cap, on this many days', days('gamingDays', 'gaming'))}
       </div>
       <div className="card stack">
-        <p className="lbl">More you can turn on</p>
+        <CardTitle icon="plus">More you can turn on</CardTitle>
         {goal && row('activity', 'pulse', `${goal.activity} ${goal.target} times a week`, 'From your goals')}
         {row('sleep', 'sun', `Sleep ${fmtDur(t.sleep)}`, 'From your goals')}
         {row('protein', 'food', `Eat ${t.protein} g protein`, 'From your goals')}
