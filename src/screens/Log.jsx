@@ -136,7 +136,7 @@ export default function Log({ query }) {
             <label className="field">Start time<input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></label>
           </div>
           <div className="chips" style={{ marginTop: -6 }}>
-            {(bySteps ? ['2000', '3000', '4000', '5000', '6000'] : ['30', '45', '60', '90', '120']).map((n) => {
+            {(bySteps ? ['2000', '3000', '4000', '5000'] : ['30', '45', '60', '90', '120']).map((n) => {
               const on = (bySteps ? steps : min) === n;
               return <button key={n} type="button" className={`chip${on ? ' on' : ''}`} style={{ minHeight: 32, padding: '0 12px', fontSize: 12 }} aria-pressed={on} onClick={() => (bySteps ? setSteps(n) : setMin(n))}>{bySteps ? fmtInt(+n) : +n >= 60 ? fmtDur(+n) : `${n}m`}</button>;
             })}
