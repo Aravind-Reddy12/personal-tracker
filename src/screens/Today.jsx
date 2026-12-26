@@ -8,6 +8,7 @@ import { dayLook, lookLine } from '../lib/looks.js';
 import { fmtClock, fmtDur, fmtInt, fmtLongDate, fromMin, greeting, nowTime, toMin } from '../lib/time.js';
 import { firstDayTasks, showFirstDay } from '../lib/tour.js';
 import { StreaksCard } from './Streaks.jsx';
+import { PreviewBar } from '../LookPreview.jsx';
 import { DayBar, Icon, LinkRow, Ring, Note } from '../ui.jsx';
 
 /** Calorie deficit card: what is left to eat while meals are still to come, the deficit once the day is full. */
@@ -107,13 +108,13 @@ function FirstDayCard({ state, today, startTour, onHide }) {
   );
 }
 
-export default function Today({ theme, flipTheme, startTour }) {
+export default function Today({ theme, flipTheme, preview, setPreview, startTour }) {
   const { state, today, isPast, remove, setDayMode, setProfile } = useStore();
   const [, tick] = useState(0);
   const t = targets(state);
   const body = bodyScore(state, today);
   const mind = mindScore(state, today);
-  const line = lookLine(dayLook(state, today), body, mind);
+  const line = preview ? null : lookLine(dayLook(state, today), body, mind);
   const tip = advice(state, today);
   const food = dayFood(state, today);
   const act = dayActivity(state, today);
@@ -156,6 +157,7 @@ export default function Today({ theme, flipTheme, startTour }) {
         </div>
       </div>
 
+      <PreviewBar preview={preview} setPreview={setPreview} />
       <DayBar />
 
       {!isPast && showFirstDay(state, today) && <FirstDayCard state={state} today={today} startTour={startTour} onHide={() => setProfile({ firstDay: null })} />}
