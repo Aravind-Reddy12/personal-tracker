@@ -47,9 +47,9 @@ export function useNudges(state, { toast, logBreak, addWater }) {
         } else if (tg.eye && !quiet && ms - L.eye >= 20 * 60000) {
           L.eye = ms;
           fire('eye', { title: 'Eye break', text: 'Look at something 20 feet away for 20 seconds.', icon: 'eye' });
-        } else if (tg.water && w.water < 8 && ms - L.water >= 65 * 60000) {
+        } else if (tg.water && w.water < targets(s).water && ms - L.water >= 65 * 60000) {
           L.water = ms;
-          fire('water', { title: 'Drink some water', text: `${w.water} of 8 glasses so far.`, icon: 'drop', action: { label: '+1 glass', run: () => addWater() } });
+          fire('water', { title: 'Drink some water', text: `${w.water} of ${targets(s).water} glasses today.`, icon: 'drop', action: { label: '+1 glass', run: () => addWater() } });
         }
       }
 

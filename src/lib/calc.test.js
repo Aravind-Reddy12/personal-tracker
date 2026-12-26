@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyState, demoState } from './store.jsx';
-import { advice, asleepMin, bedtimeTarget, bmi, bmiBand, bodyScore, burnKcal, leaveDays, mindScore, napKind, trainingStreak, workDay, workMode } from './calc.js';
+import { advice, asleepMin, bedtimeTarget, bmi, bmiBand, bodyScore, burnKcal, dayWater, leaveDays, mindScore, napKind, trainingStreak, workDay, workMode } from './calc.js';
 import { goalProgress, patterns, scoreSeries, summaryTiles } from './insights.js';
 import { FOODS, SNACK_PICKS, fillRiceCurry, foodKey, searchFoods } from './foods.js';
 import { addDays, dateKey, fmtDur, spanMin } from './time.js';
@@ -112,6 +112,20 @@ describe('work day', () => {
     expect(workMode(s, today)).toBe('Holiday');
     expect(workDay(s, today, 15 * 60).sitting).toBe(0);
     expect(leaveDays(s, today)).toEqual([]);
+  });
+  it('keeps one water total a day, on work days and days off', () => {
+    const s = withDays((x) => { x.workDays[today] = { breaks: [], water: 3, mode: 'Leave' }; });
+    expect(dayWater(s, today)).toBe(3);
+    expect(workDay(s, today, 12 * 60).water).toBe(3);
+    expect(dayWater(s, addDays(today, -1))).toBe(0);
+  });
+  it('leaves water-only days out of the move break average', () => {
+    const s = withDays((x) => {
+      x.work.week = Array(7).fill('Office');
+      [0, 1].forEach((i) => { x.workDays[addDays(today, -i)] = { breaks: ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00'], water: 8 }; });
+      [2, 3, 4].forEach((i) => { x.workDays[addDays(today, -i)] = { breaks: [], water: 5 }; });
+    });
+    expect(patterns(s, today).some((p) => p.t.includes('about 6.0 move breaks'))).toBe(true);
   });
   it('is zero on a day off', () => {
     const s = withDays((x) => { x.work.week = Array(7).fill('Off'); });
