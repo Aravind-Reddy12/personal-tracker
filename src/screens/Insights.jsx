@@ -10,10 +10,44 @@ const y = (v) => 125 - (Math.max(20, Math.min(100, v)) - 20) * 1.25; // 20..100 
 
 const signed = (v) => `${v >= 0 ? fmtInt(v) : `${fmtInt(-v)} over`}`;
 
+/** One bar per day (or week) from a zero line that stands for "ate exactly what you burned": over goes up, under goes down. */
+function DeficitChart({ points, week }) {
+  const net = (p) => (p.full ? p.eaten - p.burned : 0);
+  const up = Math.max(0, ...points.map(net));
+  const down = Math.max(0, ...points.map((p) => -net(p)));
+  const h = (v) => Math.max(3, (Math.abs(v) / Math.max(1, up + down)) * 120);
+  const LABEL = 20; // room for the number at the end of a bar
+  const above = (up ? h(up) : 0) + LABEL;
+  const below = Math.max(down ? h(down) : 0, 24) + LABEL;
+  return (
+    <div>
+      <p className="sub row" style={{ gap: 6 }}><span aria-hidden="true" style={{ color: 'var(--warnInk)', fontWeight: 700 }}>↑</span>Ate more than you burned</p>
+      <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }}>
+        <span style={{ position: 'absolute', left: 0, right: 0, top: above - 1, height: 2, borderRadius: 1, background: 'var(--mut2)' }} />
+        {points.map((p, i) => {
+          const v = net(p);
+          const now = week && i === points.length - 1; // today is not over, so it is drawn lighter
+          const over = v > 0;
+          return (
+            <div key={i} role="img" aria-label={`${now ? 'Today so far' : p.label}: ${p.full ? `${fmtInt(Math.abs(v))} kcal ${over ? 'over' : 'under'} what you burned` : p.eaten ? 'a meal is missing, not counted' : 'nothing to show'}`}>
+              <div style={{ position: 'relative', height: above + below }}>
+                {p.full ? <>
+                  <span style={{ position: 'absolute', left: '50%', width: 24, marginLeft: -12, height: h(v), opacity: now ? 0.45 : 1, ...(over ? { bottom: below + 1, borderRadius: '4px 4px 0 0', background: 'var(--warn)' } : { top: above + 1, borderRadius: '0 0 4px 4px', background: 'var(--acc)' }) }} />
+                  <span style={{ position: 'absolute', left: 0, right: 0, textAlign: 'center', fontSize: 12, lineHeight: '16px', fontWeight: 700, color: over ? 'var(--warnInk)' : 'var(--ink)', ...(over ? { bottom: below + h(v) + 3 } : { top: above + h(v) + 3 }) }}>{over ? '+' : v < 0 ? '−' : ''}{fmtInt(Math.abs(v))}</span>
+                </> : <span className="mut" style={{ position: 'absolute', left: 0, right: 0, top: above + 6, textAlign: 'center', fontSize: 11, lineHeight: 1.25 }}>{p.eaten ? <>meal<br />missing</> : '–'}</span>}
+              </div>
+              <p className="sub" style={{ textAlign: 'center', fontSize: 11, fontWeight: now ? 700 : undefined }}>{now ? 'Today' : p.label}</p>
+            </div>
+          );
+        })}
+      </div>
+      <p className="sub row" style={{ gap: 6, marginTop: 8 }}><span aria-hidden="true" style={{ color: 'var(--acc)', fontWeight: 700 }}>↓</span>Ate less than you burned (deficit)</p>
+    </div>
+  );
+}
+
 /** Deficit analysis: eaten vs burned, how the deficit adds up, and what goes with bigger or smaller ones. */
 function DeficitCard({ b, range }) {
-  const top = Math.max(1, ...b.points.map((p) => Math.max(p.burned || 0, p.eaten || 0)));
-  const h = (v) => (v / top) * 104;
   const most = Math.max(1, ...b.compare.flat().map((c) => Math.abs(c.v)));
   const span = range === 'Week' ? 'week' : 'month';
   if (!b.points.some((p) => p.eaten)) {
@@ -29,25 +63,7 @@ function DeficitCard({ b, range }) {
         {b.days > 0 && <p className="sub">{b.change === null ? '' : Math.abs(b.change) < 25 ? `About the same as the ${span} before` : `${fmtInt(Math.abs(b.change))} kcal ${b.change > 0 ? 'more' : 'less'} than the ${span} before`}{b.change === null ? '' : '. '}Today counts once it is over.</p>}
       </div>
 
-      <div>
-        <div className="row sub" style={{ gap: 14, marginBottom: 8 }}>
-          <span className="row" style={{ gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 3, background: 'var(--acc)' }} />Eaten</span>
-          <span className="row" style={{ gap: 5 }}><span style={{ width: 16, height: 3, borderRadius: 2, background: 'var(--ink)' }} />Burned</span>
-          <span style={{ marginLeft: 'auto' }}>the gap is your deficit</span>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${b.points.length}, minmax(0, 1fr))`, gap: 8 }}>
-          {b.points.map((p, i) => (
-            <div key={i} role="img" aria-label={`${p.label}: ${p.eaten ? `ate ${fmtInt(p.eaten)}, burned ${fmtInt(p.burned)}${p.full ? '' : ', a meal is missing'}` : 'no full day logged'}`}>
-              <div style={{ position: 'relative', height: 108, borderBottom: '1px solid var(--bd)' }}>
-                {p.eaten > 0 && <span style={{ position: 'absolute', bottom: 0, left: '50%', width: 22, marginLeft: -11, height: h(p.eaten), borderRadius: '4px 4px 0 0', ...(p.full ? { background: p.eaten > p.burned ? 'var(--warn)' : 'var(--acc)' } : { border: '1.5px dashed var(--mut)', borderBottom: 0 }) }} />}
-                {p.eaten > 0 && <span style={{ position: 'absolute', bottom: h(p.burned) - 1, left: '50%', width: 32, marginLeft: -16, height: 3, borderRadius: 2, background: 'var(--ink)' }} />}
-              </div>
-              <p className="sub" style={{ textAlign: 'center', fontSize: 11, marginTop: 4 }}>{p.label}</p>
-              <p style={{ textAlign: 'center', fontSize: 11, fontWeight: 700, color: p.full && p.eaten > p.burned ? 'var(--warnInk)' : 'var(--ink)' }}>{p.full ? `${p.eaten > p.burned ? '+' : ''}${fmtInt(Math.abs(p.burned - p.eaten))}` : '–'}</p>
-            </div>
-          ))}
-        </div>
-      </div>
+      <DeficitChart points={b.points} week={range === 'Week'} />
 
       {b.days > 0 && (
         <div style={{ background: 'var(--bg)', borderRadius: 12, padding: 12, fontSize: 13, lineHeight: 1.45 }}>
