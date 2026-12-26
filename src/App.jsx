@@ -85,7 +85,8 @@ export default function App() {
   const sysDark = useSystemDark();
   const pref = state.profile.theme;
   const theme = pref === 'dark' || (pref === 'system' && sysDark) ? 'dk' : 'lt';
-  const look = state.onboarded ? dayLook(state, store.today) : null;
+  const [preview, setPreview] = useState(null);
+  const look = preview || (state.onboarded ? dayLook(state, store.today) : null);
   const skin = look ? `${theme} looked look-${look}` : theme;
 
   useNudges(state, { toast, logBreak, addWater });
@@ -99,12 +100,12 @@ export default function App() {
   const setThemePref = (v) => setProfile({ theme: v });
 
   const screens = {
-    today: <Today theme={theme} flipTheme={flipTheme} />,
+    today: <Today theme={theme} flipTheme={flipTheme} preview={preview} setPreview={setPreview} />,
     log: <Log query={query} />,
     food: <Food />,
     sleep: <Sleep />,
     insights: <Insights />,
-    goals: <Goals setThemePref={setThemePref} />,
+    goals: <Goals setThemePref={setThemePref} setPreview={setPreview} />,
     work: <Work />,
     energy: <Energy />,
     'goal-date': <GoalDate />,
