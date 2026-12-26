@@ -50,6 +50,11 @@ export function Ring({ value, pct = value, color = 'var(--acc)', size = 68 }) {
   );
 }
 
+/** A card's title, with its icon in a small tile. */
+export function CardTitle({ icon, children, style }) {
+  return <p className="card-title" style={style}><span className="card-ic"><Icon name={icon} size={17} /></span>{children}</p>;
+}
+
 export function Bar({ pct, color, lg }) {
   return <div className={`bar${lg ? ' lg' : ''}`}><div style={{ width: `${Math.max(0, Math.min(100, pct))}%`, background: color }} /></div>;
 }

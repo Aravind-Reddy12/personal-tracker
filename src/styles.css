@@ -23,6 +23,13 @@
 
 /* Looks that follow the Body and Mind scores (lib/looks.js). They recolour the background, cards,
    buttons and menu through --br. Green (--acc) and orange (--warn) keep their meaning in charts. */
+.dk.look-calm {
+  --bg:#081513;--card:#10211E;--ink:#ECF6F1;--mut:#9BB3AB;
+  --br:#A5DDB6;--brInk:#C3EBCF;--onbr:#0C2A1A;--soft:#1D3D31;
+  --track:#223832;--line:#1B302B;--bd:#2F4A42;
+  --sh:0 0 0 1px rgba(165,221,182,.12);--nav:rgba(18,38,34,.97);--r:26px;
+  --skyTop:#0B2422;--sky:linear-gradient(var(--skyTop),#103A34 48%,#081513);
+}
 .dk.look-mind {
   --bg:#060E1B;--card:#0F1C30;--ink:#EEF6FF;--mut:#9DB0C6;
   --br:#62D0FF;--brInk:#9FE2FF;--onbr:#03202E;--soft:#12324A;
@@ -43,6 +50,13 @@
   --track:#2A2A36;--line:#22222C;--bd:#3B3A48;
   --sh:0 0 0 1px rgba(243,227,162,.26);--nav:rgba(22,22,31,.97);--r:12px;
   --skyTop:#0A0A14;--sky:linear-gradient(var(--skyTop),#17162A 75%,#07070B);
+}
+.lt.look-calm {
+  --bg:#EDF5F1;--card:#FFFFFF;--ink:#10231D;--mut:#4C635A;
+  --br:#20695A;--brInk:#174F43;--onbr:#FFFFFF;--soft:#DCEEE6;
+  --track:#DEE9E4;--line:#E5EEEA;--bd:#CBDBD4;
+  --sh:0 8px 24px rgba(20,80,66,.09);--nav:rgba(255,255,255,.96);--r:26px;
+  --skyTop:#BFE3DC;--sky:linear-gradient(var(--skyTop),#E3F2EC 48%,#EDF5F1);
 }
 .lt.look-mind {
   --bg:#EAF4FD;--card:#FFFFFF;--ink:#0B1E33;--mut:#3F566C;
@@ -77,7 +91,19 @@ h1, h2 { margin: 0; }
 .app { min-height: 100dvh; background: var(--bg); color: var(--ink); }
 .page { max-width: 480px; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top)) 20px calc(120px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
 
-.card { background: var(--card); border-radius: var(--r); padding: 16px; box-shadow: var(--sh); }
+.card { position: relative; background: var(--card); border-radius: var(--r); padding: 16px; box-shadow: var(--sh); }
+.card-title { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 15px; font-weight: 700; line-height: 1.25; }
+.card-ic { width: 32px; height: 32px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex: none; background: var(--soft); color: var(--brInk); }
+.between:has(> .card-title) { align-items: center; }
+/* Lit edge: cards take a little of the look's colour, and light catches the top left edge. */
+@supports (color: color-mix(in srgb, red, blue)) and (mask-composite: exclude) {
+  .card { background: linear-gradient(165deg, color-mix(in srgb, var(--br) 13%, var(--card)), var(--card) min(46%, 180px)); box-shadow: 0 14px 30px -14px rgba(0,0,0,.55); }
+  .lt .card { background: linear-gradient(165deg, color-mix(in srgb, var(--br) 9%, var(--card)), var(--card) min(46%, 180px)); box-shadow: 0 14px 30px -16px color-mix(in srgb, var(--br) 45%, transparent), 0 1px 3px rgba(18,26,22,.06); }
+  .card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; pointer-events: none;
+    background: linear-gradient(165deg, color-mix(in srgb, var(--br) 75%, transparent), color-mix(in srgb, var(--br) 12%, transparent) 38%, color-mix(in srgb, var(--br) 6%, transparent) 70%, color-mix(in srgb, var(--br) 24%, transparent));
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+  .card-ic { background: color-mix(in srgb, var(--br) 16%, transparent); }
+}
 .card.list { padding: 4px 16px; }
 .stack { display: flex; flex-direction: column; gap: 12px; }
 .row { display: flex; align-items: center; gap: 10px; }
@@ -217,6 +243,9 @@ html.looked, .looked body { background: var(--skyTop); }
 /* Room for the sky between the title and the first card. */
 .looked .page > :first-child { min-height: 150px; align-items: flex-start !important; }
 .looked .page > .today-head { min-height: 178px; }
+/* Ordinary days get a shorter sky, so the special looks stay special. */
+.look-calm .page > :first-child { min-height: 116px; }
+.look-calm .page > .today-head { min-height: 132px; }
 .looked .page > :first-child .lbl { color: var(--ink); }
 .look-line { font-size: 14px; font-weight: 600; line-height: 1.4; margin-top: 4px; max-width: 200px; }
 
@@ -236,6 +265,8 @@ html.looked, .looked body { background: var(--skyTop); }
 .sky-float { animation: sky-float 9s ease-in-out infinite; }
 .sky-drift { animation: sky-drift 26s ease-in-out infinite alternate; }
 .sky-drift.back { animation-duration: 34s; animation-direction: alternate-reverse; }
+.sky-firefly { animation: sky-firefly 9s ease-in-out infinite; }
+.sky-birds { animation: sky-drift 40s ease-in-out infinite alternate; }
 .sky-cover { animation: sky-cover 4s cubic-bezier(.3, .1, .2, 1); }
 .sky-gem { animation: sky-gem 6s ease-in-out infinite; }
 .sky-ripples { animation: sky-ripples 7s ease-in-out infinite alternate; }
@@ -248,6 +279,7 @@ html.looked, .looked body { background: var(--skyTop); }
 @keyframes sky-breathe { 0%, 100% { transform: scale(.82); opacity: .45; } 45%, 55% { transform: scale(1.14); opacity: 1; } }
 @keyframes sky-float { 0%, 100% { transform: translateY(1.5%); } 50% { transform: translateY(-1.5%); } }
 @keyframes sky-drift { from { transform: translateX(-12%); } to { transform: translateX(12%); } }
+@keyframes sky-firefly { 0%, 100% { transform: translate(0, 1.5%); opacity: 0; } 25% { opacity: 1; } 50% { transform: translate(3%, -3%); opacity: .25; } 75% { opacity: 1; } }
 @keyframes sky-cover { from { transform: translate(24%, -14%); } to { transform: none; } }
 @keyframes sky-gem { 0%, 100% { transform: scale(.35); opacity: .3; } 50% { transform: scale(1); opacity: 1; } }
 @keyframes sky-ripples { from { transform: scaleX(.55); opacity: .35; } to { transform: scaleX(1.15); opacity: .9; } }

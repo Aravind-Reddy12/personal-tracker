@@ -4,7 +4,7 @@ import { uid, useStore } from '../lib/store.jsx';
 import { GLASS_ML, dayFood, dayWater, targets } from '../lib/calc.js';
 import { FOODS, SNACK_PICKS, foodKey, searchFoods } from '../lib/foods.js';
 import { addDays, fmtInt, nowTime, toMin, weekdayShort } from '../lib/time.js';
-import { Bar, DayBar, Header, Icon, Sheet, Toggle, useToast } from '../ui.jsx';
+import { CardTitle, Bar, DayBar, Header, Icon, Sheet, Toggle, useToast } from '../ui.jsx';
 
 const MEALS = ['Breakfast', 'Lunch', 'Snacks', 'Dinner'];
 // When a meal is logged later (or on a past day), it is timed at its usual hour, so the day's log stays in order.
@@ -135,7 +135,7 @@ export default function Food() {
 
       <div className="card stack" data-tour="food">
         <div className="between" style={{ alignItems: 'center' }}>
-          <div className="row" style={{ gap: 8 }}><Icon name="drop" size={18} color="var(--wat)" /><p className="lbl">Water</p></div>
+          <CardTitle icon="drop">Water</CardTitle>
           <button type="button" className="link" aria-expanded={editWater} onClick={() => setEditWater(!editWater)} style={{ minHeight: 44, margin: '-10px 0' }}>{editWater ? 'Done' : 'Change target'}</button>
         </div>
         <div className="between">

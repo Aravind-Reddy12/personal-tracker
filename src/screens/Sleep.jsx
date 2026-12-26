@@ -3,7 +3,7 @@ import { useStore } from '../lib/store.jsx';
 import { NAP_KINDS, advice, asleepMin, bedtimeTarget, dayActivity, dayNaps, daySleep, isRestDay, napKind, sleepBuffer, targets } from '../lib/calc.js';
 import { activityLetter } from '../lib/insights.js';
 import { addDays, dateKey, fmtClock, fmtDur, fromMin, lastNDays, nowTime, spanMin, toMin, weekdayShort } from '../lib/time.js';
-import { DayBar, Header, Note, Scale, useToast } from '../ui.jsx';
+import { CardTitle, DayBar, Header, Note, Scale, useToast } from '../ui.jsx';
 
 const BUFFERS = [0, 10, 15, 20, 30];
 
@@ -111,7 +111,7 @@ export default function Sleep() {
       </div>
 
       <div className="card stack" style={{ gap: 10 }}>
-        <div className="between"><p className="lbl">{isPast ? 'Naps that day' : 'Naps today'}</p><span className="sub">{naps.min ? fmtDur(naps.min) : 'None yet'}</span></div>
+        <div className="between"><CardTitle icon="moon">{isPast ? 'Naps that day' : 'Naps today'}</CardTitle><span className="sub">{naps.min ? fmtDur(naps.min) : 'None yet'}</span></div>
         {napStart && !isPast ? (
           <div className="between" style={{ alignItems: 'center' }}>
             <span className="live" style={{ fontSize: 14 }}>Napping since {fmtClock(hhmm(new Date(napStart)))}</span>
@@ -152,7 +152,7 @@ export default function Sleep() {
       </div>
 
       <div className="card stack" style={{ gap: 10 }}>
-        <div className="between"><p className="lbl">Last 7 nights</p><span className="sub">Goal {fmtDur(t.sleep)}</span></div>
+        <div className="between"><CardTitle icon="chart">Last 7 nights</CardTitle><span className="sub">Goal {fmtDur(t.sleep)}</span></div>
         <div style={{ position: 'relative', height: 140, borderBottom: '1px solid var(--bd)' }} className="grid7">
           <div style={{ position: 'absolute', left: 0, right: 0, bottom: goalPx, borderTop: '1.5px dashed var(--mut2)' }} />
           {nights.map((n, i) => (
@@ -167,7 +167,8 @@ export default function Sleep() {
       </div>
 
       <div className="card stack" style={{ gap: 10 }}>
-        <div className="between"><p className="lbl">Training vs rest</p><span style={{ fontSize: 11, color: 'var(--mut)' }}>G gym · B badminton · W walk · R rest</span></div>
+        <CardTitle icon="pulse">Training vs rest</CardTitle>
+        <p className="sub">G gym · B badminton · W walk · R rest</p>
         <div className="grid7">
           {week.map((w, i) => (
             <div key={i} className="stack" style={{ alignItems: 'center', gap: 4 }}>

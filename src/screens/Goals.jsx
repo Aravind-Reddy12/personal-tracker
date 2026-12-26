@@ -162,7 +162,7 @@ export default function Goals({ setThemePref, setPreview, startTour }) {
           </div>
         </div>
         <div className="row" style={{ justifyContent: 'space-between' }}>
-          <div><p style={{ fontSize: 14, fontWeight: 600 }}>Looks that follow your scores</p><p className="sub">The app changes when Mind is {MIND_HIGH} or more, or Body is under {BODY_LOW}.</p></div>
+          <div><p style={{ fontSize: 14, fontWeight: 600 }}>Looks that follow your scores</p><p className="sub">The app changes when Mind is {MIND_HIGH} or more, or Body is under {BODY_LOW}. Other days get a quiet forest.</p></div>
           <Toggle label="Looks that follow your scores" on={state.profile.looks !== false} onChange={(v) => setProfile({ looks: v })} />
         </div>
         <PreviewButton setPreview={setPreview} />

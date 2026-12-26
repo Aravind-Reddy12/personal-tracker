@@ -17,14 +17,14 @@ function clashDay() {
 
 describe('looks', () => {
   it('switches at Mind 85 and below Body 60', () => {
-    expect(lookFor(70, 84)).toBe(null);
+    expect(lookFor(70, 84)).toBe('calm');
     expect(lookFor(70, 85)).toBe('mind');
-    expect(lookFor(60, 70)).toBe(null);
+    expect(lookFor(60, 70)).toBe('calm');
     expect(lookFor(59, 70)).toBe('body');
     expect(lookFor(59, 85)).toBe('both');
   });
-  it('keeps the usual look for a new user with nothing logged', () => {
-    expect(dayLook(emptyState(), today)).toBe(null);
+  it('gives a new user with nothing logged the ordinary-day look', () => {
+    expect(dayLook(emptyState(), today)).toBe('calm');
   });
   it('gives a clash day its own look and advice, unless looks are off', () => {
     const s = clashDay();
@@ -36,6 +36,6 @@ describe('looks', () => {
   });
   it('says why the app looks different', () => {
     expect(lookLine('mind', 66, 99)).toBe('Mind at 99. Clear skies.');
-    expect(lookLine(null, 70, 70)).toBe(null);
+    expect(lookLine('calm', 70, 70)).toBe(null);
   });
 });

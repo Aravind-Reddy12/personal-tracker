@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../lib/store.jsx';
 import { DAY_MODES, MODE_LABEL, WORK_MODES, isWorkMode, leaveDays, targets, weekMode, workDay, workMode } from '../lib/calc.js';
 import { WEEKDAYS, addDays, fmtClock, fmtDur, fmtLongDate, nowTime, toMin, weekdayIndex } from '../lib/time.js';
-import { Icon, Toggle, useToast } from '../ui.jsx';
+import { CardTitle, Icon, Toggle, useToast } from '../ui.jsx';
 
 const TOGGLES = [
   ['move', 'Move break every 60 min', 'Nudge to stand, stretch or walk 2 min while at your desk'],
@@ -48,7 +48,7 @@ export default function Work() {
       </div>
 
       <div className="card stack">
-        <div className="between"><p className="lbl">Today at work</p><span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accInk)' }}>{MODE_LABEL[day.mode]}</span></div>
+        <div className="between"><CardTitle icon="bag">Today at work</CardTitle><span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accInk)' }}>{MODE_LABEL[day.mode]}</span></div>
         <div className="grid4" style={{ gap: 6 }}>
           {DAY_MODES.map((m) => (
             <button key={m} type="button" className={`seg${day.mode === m ? ' on' : ''}`} aria-pressed={day.mode === m} onClick={() => pickToday(m)}>{m === 'WFH' ? 'WFH' : m}</button>
@@ -77,7 +77,7 @@ export default function Work() {
       </div>
 
       <div className="card stack" style={{ gap: 10 }}>
-        <div className="between"><p className="lbl">Change another day</p><span className="sub">{leaves.length} leave day{leaves.length === 1 ? '' : 's'} in {today.slice(0, 4)}</span></div>
+        <div className="between"><CardTitle icon="pen">Change another day</CardTitle><span className="sub">{leaves.length} leave day{leaves.length === 1 ? '' : 's'} in {today.slice(0, 4)}</span></div>
         <label className="field">Date<input type="date" value={leaveDate} onChange={(e) => setLeaveDate(e.target.value)} /></label>
         <div className="grid4" style={{ gap: 6 }}>
           {DAY_MODES.map((m) => (
@@ -100,7 +100,7 @@ export default function Work() {
       </div>
 
       <div className="card stack" style={{ gap: 10 }}>
-        <p className="lbl">My work week</p>
+        <CardTitle icon="bag">My work week</CardTitle>
         <div className="grid7">
           {WEEKDAYS.map((d, i) => (
             <button key={d} type="button" onClick={() => cycle(i)} aria-label={`${d}: ${w.week[i]}`} style={{ height: 58, borderRadius: 14, border: '1.5px solid', ...LOOK[w.week[i]], display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, fontWeight: 700, fontSize: 13, cursor: 'pointer', padding: 0, outline: i === todayIdx ? '2px solid var(--ink2)' : 'none', outlineOffset: 2 }}>

@@ -3,7 +3,7 @@ import { useStore } from '../lib/store.jsx';
 import { hasAnyLog } from '../lib/insights.js';
 import { allStreaks, mondayOf, streakSettings, weekDays, weekReport } from '../lib/streaks.js';
 import { addDays, fmtLongDate, weekdayIndex } from '../lib/time.js';
-import { Header, Icon, LinkRow, Note, Toggle } from '../ui.jsx';
+import { CardTitle, Header, Icon, LinkRow, Note, Toggle } from '../ui.jsx';
 
 const KIND_LABEL = { y: 'hit', n: 'missed', s: 'miss forgiven', p: 'still open', k: 'not counted', f: 'to come' };
 const LEGEND = [['y', 'Hit'], ['n', 'Missed'], ['s', 'Miss forgiven'], ['p', 'Today, still open'], ['k', 'Not counted'], ['f', 'Still to come']];
@@ -31,7 +31,7 @@ export function StreaksCard() {
   return (
     <div className="card stack">
       <a href="#/streaks" className="stack" style={{ textDecoration: 'none', color: 'var(--ink)', gap: 10 }}>
-        <div className="between" style={{ alignItems: 'center' }}><p className="lbl">Streaks</p><Icon name="chev" size={18} color="var(--mut)" /></div>
+        <div className="between" style={{ alignItems: 'center' }}><CardTitle icon="flame">Streaks</CardTitle><Icon name="chev" size={18} color="var(--mut)" /></div>
         {top.length > 0 ? (
           <div className="grid4">
             {top.map((s) => <div key={s.id}><p className="big" style={{ fontSize: 24, lineHeight: 1.15 }}>{s.n}<span className="unit" style={{ fontSize: 12 }}> {s.unit === 'work day' ? 'days' : unit(s)}</span></p><p className="sub" style={{ marginTop: 2 }}>{s.short}</p></div>)}

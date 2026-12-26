@@ -9,7 +9,7 @@ import { fmtClock, fmtDur, fmtInt, fmtLongDate, fromMin, greeting, nowTime, toMi
 import { firstDayTasks, showFirstDay } from '../lib/tour.js';
 import { StreaksCard } from './Streaks.jsx';
 import { PreviewBar } from '../LookPreview.jsx';
-import { DayBar, Icon, LinkRow, Ring, Note } from '../ui.jsx';
+import { Bar, CardTitle, DayBar, Icon, LinkRow, Ring, Note } from '../ui.jsx';
 
 /** Calorie deficit card: what is left to eat while meals are still to come, the deficit once the day is full. */
 function EnergyCard({ state, today, isPast }) {
@@ -31,7 +31,7 @@ function EnergyCard({ state, today, isPast }) {
   return (
     <div className="card stack">
       <a href="#/energy" className="stack" style={{ textDecoration: 'none', color: 'var(--ink)' }}>
-        <div className="between" style={{ alignItems: 'center' }}><p className="lbl">{isPast ? 'Calorie balance that day' : 'Calorie deficit today'}</p><Icon name="chev" size={18} color="var(--mut)" /></div>
+        <div className="between" style={{ alignItems: 'center' }}><CardTitle icon="food">{isPast ? 'Calorie balance that day' : 'Calorie deficit today'}</CardTitle><Icon name="chev" size={18} color="var(--mut)" /></div>
         {settled
           ? <p className="big" style={{ fontSize: 34, lineHeight: 1.1 }}>{e.logged ? fmtInt(Math.abs(e.deficit)) : '–'} <span className="unit" style={{ fontSize: 14 }}>{!e.logged ? 'no food logged' : over ? 'kcal over what you burned' : 'kcal below what you burn'}</span></p>
           : <p className="big" style={{ fontSize: 34, lineHeight: 1.1 }}>{fmtInt(Math.max(left, 0))} <span className="unit" style={{ fontSize: 14 }}>{planned > 0 ? `kcal left to eat, for a ${fmtInt(planned)} deficit` : 'kcal left to eat'}</span></p>}
@@ -69,7 +69,7 @@ function GoalCard({ state, today }) {
   const kg = (v) => `${Number(v.toFixed(1))} kg`;
   return (
     <a href="#/goal-date" className="card stack" style={{ textDecoration: 'none', color: 'var(--ink)', gap: 10 }}>
-      <div className="between" style={{ alignItems: 'center' }}><p className="lbl">Your weight goal</p><Icon name="chev" size={18} color="var(--mut)" /></div>
+      <div className="between" style={{ alignItems: 'center' }}><CardTitle icon="target">Your weight goal</CardTitle><Icon name="chev" size={18} color="var(--mut)" /></div>
       <p className="big" style={{ fontSize: 26, lineHeight: 1.15 }}>{kg(g.target)} <span className="unit" style={{ fontSize: 14 }}>{why ? 'reached' : date ? `around ${fmtDay(date, today)}` : ''}</span></p>
       <div role="img" aria-label={`Started at ${kg(g.start)}, now ${kg(g.now)}, goal ${kg(g.target)}`} style={{ position: 'relative', height: 18 }}>
         <div style={{ position: 'absolute', left: 0, right: 0, top: 4, height: 10, borderRadius: 5, background: 'var(--track)' }} />
@@ -164,7 +164,7 @@ export default function Today({ theme, flipTheme, preview, setPreview, startTour
 
       <div className="card stack">
         <div className="between">
-          <p className="lbl">{isPast ? 'State that day' : "Today's state"}</p>
+          <CardTitle icon="pulse">{isPast ? 'State that day' : "Today's state"}</CardTitle>
           <button type="button" className="sub" style={{ background: 'none', border: 0, cursor: 'pointer' }} onClick={() => tick((n) => n + 1)}>updated {fmtClock(nowTime())}</button>
         </div>
         <div className="grid2" style={{ gap: 12 }}>
@@ -187,15 +187,17 @@ export default function Today({ theme, flipTheme, preview, setPreview, startTour
 
       <div className="grid2">
         <a href="#/sleep" className="card stack" style={{ textDecoration: 'none', color: 'var(--ink)', gap: 4 }}>
-          <p className="lbl">Slept</p>
+          <CardTitle icon="moon">Slept</CardTitle>
           <p className="big" style={{ fontSize: 22 }}>{sleep ? fmtDur(sleep.min) : '–'}{naps.min ? <span className="unit"> + {fmtDur(naps.min)} nap</span> : null}</p>
           {sleep ? <span className={sleepDiff > 0 ? 'sub warn-t' : 'sub ok-t'}>{sleepDiff > 0 ? `${fmtDur(sleepDiff)} under goal` : 'Goal met'}</span> : <span className="sub">Log last night</span>}
+          <div style={{ marginTop: 'auto', paddingTop: 6 }}><Bar pct={sleep ? ((sleep.min + naps.min) / t.sleep) * 100 : 0} color="var(--br)" /></div>
         </a>
         <a href="#/log?type=Gaming" className="card stack" style={{ textDecoration: 'none', color: 'var(--ink)', gap: 4 }}>
-          <p className="lbl">Gaming</p>
+          <CardTitle icon="game">Gaming</CardTitle>
           <p className="big" style={{ fontSize: 22 }}>{fmtDur(game.min)}</p>
           {state.timers.gamingStart ? <span className="sub live" style={{ color: 'var(--warnInk)' }}>Timer running</span>
             : <span className={game.min > t.gaming ? 'sub warn-t' : 'sub'}>{game.min > t.gaming ? `Over your ${fmtDur(t.gaming)} cap` : `${fmtDur(t.gaming - game.min)} left of cap`}</span>}
+          <div style={{ marginTop: 'auto', paddingTop: 6 }}><Bar pct={(game.min / Math.max(t.gaming, 1)) * 100} color={game.min > t.gaming ? 'var(--warn)' : 'var(--br)'} /></div>
         </a>
       </div>
 
