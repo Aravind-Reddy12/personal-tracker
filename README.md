@@ -28,6 +28,8 @@ It works offline after the first load.
 | Quick log (+) | Activities with calorie estimate (MET × intensity × your weight), gaming (manual or live timer), rest, daily check-in |
 | Food | About 140 common Indian foods with calories and macros, per-meal log with portions, your own custom foods |
 | Sleep & rest | "Going to bed" / "I'm awake" timer or manual times, quality, 7-night chart, sleep debt, training vs rest week |
+| Streaks | Daily (deficit, bedtime, logging) and weekly (workouts, gaming under your cap) streaks that start by themselves, with targets you can change |
+| Week report | Monday to Sunday against your goals, changes from the week before, best day and one thing to work on |
 | Insights | Week and month score trends, deficit analysis, totals and patterns (gaming vs next-day mood, bedtime on workout days, protein, breaks, streak) |
 | Calorie balance | Resting burn, daily living and workouts against food, and which of the last 12 days were in deficit |
 | Goal date | Target weight, daily deficit plan (300, 400 or 500 kcal) and the date it leads to |
@@ -50,6 +52,18 @@ Both scores run from 5 to 99 and are recalculated from your logs (`src/lib/calc.
 Nudges (move, eye, water, gaming cap, wind-down) fire while the app is open, and as system
 notifications in the background if you allow them. Browsers can't wake a closed web app, so keep
 it open in a tab at work.
+
+## How streaks work
+
+In `src/lib/streaks.js`. Nothing needs setting up; `profile.streaks` only stores what you change.
+
+- **Bedtime** target is the average of your first two weeks of nights, rounded up to the half hour.
+  Until there are 3 nights, every logged night counts.
+- **Deficit** counts days with all main meals logged, at least 1,200 kcal eaten and less than you
+  burned. It is hidden for under-18s, at a low weight and once the target weight is reached.
+- **Workouts** (4 days, 20+ min) and **gaming** (5 days under your cap) are counted by week.
+- Days without enough logged are skipped, not missed, but 7 of them in a row end a daily streak.
+- The first miss in a week is forgiven, unless you turn that off.
 
 ## How the calorie numbers work
 

@@ -1,6 +1,6 @@
 // Derived numbers: calories, BMI, Body and Mind scores, rest advice, work-day estimates.
 // Everything here is a pure function of the stored data, so it is easy to test.
-import { addDays, fmtDur, fromMin, lastNDays, toMin, weekdayIndex, spanMin } from './time.js';
+import { addDays, fmtClock, fmtDur, fromMin, lastNDays, toMin, weekdayIndex, spanMin } from './time.js';
 
 // MET values (Compendium of Physical Activities, moderate effort).
 export const ACTIVITIES = {
@@ -226,12 +226,38 @@ export function mindLabel(state, date, score) {
   return (score >= 60 ? 'Okay, watch: ' : 'Tired: ') + text;
 }
 
-/** Usual wake time from the last 7 sleeps (default 7:00), and the bedtime that meets the sleep goal. */
+export const LEARN_NIGHTS = 3;
+const AVERAGE_NIGHTS = 14;
+
+/** Bedtime in minutes, with times after midnight counted past 24:00 so 11:30 pm and 12:30 am compare. */
+export const bedMin = (hhmm) => { const m = toMin(hhmm); return m < 12 * 60 ? m + 1440 : m; };
+export const bedClock = (min) => fmtClock(fromMin(min));
+/** A real night, not a daytime nap logged as sleep. */
+export const isNight = (s) => !!s && s.min >= 180;
+
+/**
+ * The bedtime to beat. By default it is the average of your first two weeks of nights, rounded up to
+ * the half hour, so it settles and then stays put. `at` is null until there are 3 nights to average.
+ */
+export function bedTarget(state) {
+  const own = state.profile.streaks?.bedAt ?? null;
+  const nights = state.sleeps.filter(isNight).sort((a, b) => a.date.localeCompare(b.date)).slice(0, AVERAGE_NIGHTS);
+  const average = nights.length >= LEARN_NIGHTS ? Math.round(nights.reduce((a, s) => a + bedMin(s.bed), 0) / nights.length) : null;
+  const auto = average === null ? null : Math.ceil(average / 30) * 30;
+  return { at: own ?? auto, auto, average, own: own !== null };
+}
+
+/**
+ * Usual wake time from the last 7 sleeps (default 7:00), and the bedtime that meets the sleep goal.
+ * Never later than your bedtime streak's target, so the app gives one answer.
+ */
 export function bedtimeTarget(state, date) {
   const recent = lastNDays(date, 7).map((d) => daySleep(state, d)).filter(Boolean);
   const wake = recent.length ? recent.reduce((a, s) => a + toMin(s.wake), 0) / recent.length : 7 * 60;
   const bed = wake - targets(state).sleep - sleepBuffer(state);
-  return fromMin(Math.round(bed / 15) * 15);
+  const goal = fromMin(Math.round(bed / 15) * 15);
+  const streak = state.profile.streaks?.bed === false ? null : bedTarget(state).at;
+  return streak !== null && streak < bedMin(goal) ? fromMin(streak) : goal;
 }
 
 /** The rest nudge on Today and Sleep: { tone: 'warn' | 'good' | 'info', title, text }. */

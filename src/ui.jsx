@@ -10,6 +10,9 @@ const P = {
   chart: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>,
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
+  pen: <path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />,
+  pulse: <path d="M3 12h4l3-8 4 16 3-8h4" />,
+  flame: <path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 1.5-2 .5-6 2-9.5z" />,
   target: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.5" /></>,
   bag: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></>,
   chev: <path d="M9 5l7 7-7 7" />,
@@ -31,13 +34,14 @@ export function Icon({ name, size = 22, color = 'currentColor', width = 2, style
   );
 }
 
-export function Ring({ value, color = 'var(--acc)', size = 68 }) {
+/** `value` is the text in the middle; `pct` is how full the ring is when that isn't the same number. */
+export function Ring({ value, pct = value, color = 'var(--acc)', size = 68 }) {
   const c = 2 * Math.PI * 30;
   return (
     <div style={{ position: 'relative', width: size, height: size, flex: 'none' }}>
       <svg width={size} height={size} viewBox="0 0 72 72" aria-hidden="true">
         <circle cx="36" cy="36" r="30" fill="none" strokeWidth="8" stroke="var(--track)" />
-        <circle cx="36" cy="36" r="30" fill="none" strokeWidth="8" strokeLinecap="round" stroke={color} strokeDasharray={`${(c * value) / 100} ${c}`} transform="rotate(-90 36 36)" style={{ transition: 'stroke-dasharray .4s' }} />
+        {pct > 0 && <circle cx="36" cy="36" r="30" fill="none" strokeWidth="8" strokeLinecap="round" stroke={color} strokeDasharray={`${(c * pct) / 100} ${c}`} transform="rotate(-90 36 36)" style={{ transition: 'stroke-dasharray .4s' }} />}
       </svg>
       <span className="big" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 21 }}>{value}</span>
     </div>
@@ -76,7 +80,7 @@ export function Header({ eyebrow, title, right, back }) {
   return (
     <div className="row" style={{ justifyContent: 'space-between', alignItems: back ? 'center' : 'flex-end' }}>
       <div className="row" style={{ gap: 10 }}>
-        {back && <a href="#/" className="icon-btn" aria-label="Back to Today"><Icon name="back" color="var(--ink)" /></a>}
+        {back && <a href={back === true ? '#/' : back} className="icon-btn" aria-label={back === true ? 'Back to Today' : 'Back'}><Icon name="back" color="var(--ink)" /></a>}
         <div>
           <p className="lbl">{eyebrow}</p>
           <h1 className="big h1">{title}</h1>
@@ -87,10 +91,10 @@ export function Header({ eyebrow, title, right, back }) {
   );
 }
 
-/** A tappable row with a title, a line of detail and a chevron. */
-export function LinkRow({ href, title, text }) {
+/** A tappable row with a title, a line of detail and a chevron. `plain` drops the line above it. */
+export function LinkRow({ href, title, text, plain }) {
   return (
-    <a href={href} className="row" style={{ justifyContent: 'space-between', minHeight: 44, borderTop: '1px solid var(--line)', paddingTop: 10, textDecoration: 'none', color: 'var(--ink)' }}>
+    <a href={href} className="row" style={{ justifyContent: 'space-between', minHeight: 44, ...(plain ? {} : { borderTop: '1px solid var(--line)', paddingTop: 10 }), textDecoration: 'none', color: 'var(--ink)' }}>
       <span style={{ fontSize: 14, fontWeight: 700 }}>{title}<span className="sub" style={{ display: 'block', fontWeight: 500 }}>{text}</span></span>
       <Icon name="chev" size={18} color="var(--mut)" />
     </a>

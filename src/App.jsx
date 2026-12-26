@@ -13,6 +13,9 @@ import Energy from './screens/Energy.jsx';
 import GoalDate from './screens/GoalDate.jsx';
 import Weight from './screens/Weight.jsx';
 import Details from './screens/Details.jsx';
+import Streaks from './screens/Streaks.jsx';
+import StreakSettings from './screens/StreakSettings.jsx';
+import Report from './screens/Report.jsx';
 
 function parseHash() {
   const raw = window.location.hash.replace(/^#\/?/, '');
@@ -97,6 +100,9 @@ export default function App() {
     'goal-date': <GoalDate />,
     weight: <Weight />,
     details: <Details />,
+    streaks: <Streaks />,
+    'streak-settings': <StreakSettings />,
+    report: <Report key={query.week} query={query} />,
   };
 
   return (
