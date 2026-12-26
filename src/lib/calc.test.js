@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyState, demoState } from './store.jsx';
 import { advice, asleepMin, bedtimeTarget, bmi, bmiBand, bodyScore, burnKcal, leaveDays, mindScore, napKind, trainingStreak, workDay, workMode } from './calc.js';
 import { goalProgress, patterns, scoreSeries, summaryTiles } from './insights.js';
-import { searchFoods } from './foods.js';
+import { FOODS, SNACK_PICKS, fillRiceCurry, foodKey, searchFoods } from './foods.js';
 import { addDays, dateKey, fmtDur, spanMin } from './time.js';
 
 const today = dateKey();
@@ -174,5 +174,35 @@ describe('food search', () => {
     expect(searchFoods('biriyani').some((f) => /biryani/.test(f.n))).toBe(true);
     expect(searchFoods('chapathi')[0].n).toBe('Roti / chapati');
     expect(searchFoods('dosa')[0].n).toMatch(/dosa/i);
+  });
+});
+
+describe('built-in food list', () => {
+  it('has no food twice, and every snack pick exists', () => {
+    const keys = FOODS.map((f) => foodKey(f.n));
+    expect(new Set(keys).size).toBe(keys.length);
+    SNACK_PICKS.forEach((n) => expect(FOODS.some((f) => f.n === n)).toBe(true));
+  });
+  it('finds tea and biscuits', () => {
+    expect(searchFoods('normal tea')[0].n).toBe('Tea with milk (normal tea)');
+    expect(searchFoods('ginger tea')[0].n).toBe('Ginger tea (adrak chai)');
+    expect(searchFoods('biscuit')[0].n).toBe('Biscuits (any kind, average)');
+  });
+  it('shows your own version instead of the built-in one, however it was typed', () => {
+    const mine = { n: 'Rice+ curry', portion: '1 serving', k: 420, p: 12, c: 0, f: 0, custom: true };
+    expect(searchFoods('rice curry', [mine])).toEqual([mine]);
+    expect(searchFoods('rice curry').map((f) => f.n)).toEqual(['Rice + curry']);
+  });
+});
+
+describe('rice + curry with missing carbs and fat', () => {
+  it('fills only the two missing values, and leaves everything else alone', () => {
+    const zero = { n: 'Rice+ curry', k: 400, p: 12, c: 0, f: 0 };
+    const mine = { n: 'Rice + curry', k: 450, p: 10, c: 60, f: 15 };
+    const other = { n: 'Green tea', k: 2, p: 0, c: 0, f: 0 };
+    const out = fillRiceCurry({ ...emptyState(), foods: [zero, mine, other], customFoods: [zero] });
+    expect(out.foods).toEqual([{ ...zero, c: 70, f: 8 }, mine, other]);
+    expect(out.customFoods).toEqual([{ ...zero, c: 70, f: 8 }]);
+    expect(fillRiceCurry(out)).toEqual(out);
   });
 });

@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, dateKey, nowTime, spanMin } from './time.js';
 import { asleepMin, burnKcal, napKind } from './calc.js';
-import { FOODS } from './foods.js';
+import { FOODS, fillRiceCurry, foodKey } from './foods.js';
 
 const KEY = 'personal-tracker:v1';
 
@@ -66,7 +66,7 @@ function syncTargets(s) {
 }
 
 export function StoreProvider({ children }) {
-  const [state, setState] = useState(() => syncTargets(load()));
+  const [state, setState] = useState(() => fillRiceCurry(syncTargets(load())));
   const [today, setToday] = useState(dateKey());
   // The day you are looking at and logging to. Null means today; past days can be picked to fill in or fix.
   const [viewDay, setViewDay] = useState(null);
@@ -109,7 +109,7 @@ export function StoreProvider({ children }) {
     setFoodQty: (id, qty) => update((s) => ({ ...s, foods: qty <= 0 ? s.foods.filter((x) => x.id !== id) : s.foods.map((x) => (x.id === id ? { ...x, qty } : x)) })),
     addFoods: (list) => update((s) => ({ ...s, foods: [...s.foods, ...list.map((f) => ({ time: at(), qty: 1, ...f, id: uid(), date: dayRef.current }))] })),
     removeFood: (id) => update((s) => ({ ...s, foods: s.foods.filter((x) => x.id !== id) })),
-    addCustomFood: (f) => update((s) => ({ ...s, customFoods: [{ ...f, custom: true }, ...s.customFoods.filter((x) => x.n !== f.n)] })),
+    addCustomFood: (f) => update((s) => ({ ...s, customFoods: [{ ...f, custom: true }, ...s.customFoods.filter((x) => foodKey(x.n) !== foodKey(f.n))] })),
     // Edit one of your own foods. `was` is its old name; past meals keep the values they were logged with.
     updateCustomFood: (was, f) => update((s) => ({ ...s, customFoods: s.customFoods.map((x) => (x.n === was ? { ...f, custom: true } : x)) })),
     removeCustomFood: (n) => update((s) => ({ ...s, customFoods: s.customFoods.filter((x) => x.n !== n) })),
@@ -145,7 +145,7 @@ export function StoreProvider({ children }) {
     saveGoal: (g) => update((s) => syncTargets({ ...s, goals: g.id && s.goals.some((x) => x.id === g.id) ? s.goals.map((x) => (x.id === g.id ? g : x)) : [...s.goals, { ...g, id: uid() }] })),
     removeGoal: (id) => update((s) => syncTargets({ ...s, goals: s.goals.filter((g) => g.id !== id) })),
     setTimer: (k, v) => update((s) => ({ ...s, timers: { ...s.timers, [k]: v } })),
-    replaceAll: (next) => setState(syncTargets({ ...emptyState(), ...next })),
+    replaceAll: (next) => setState(fillRiceCurry(syncTargets({ ...emptyState(), ...next }))),
     reset: () => setState(syncTargets(emptyState())),
   }), [update]);
 
