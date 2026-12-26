@@ -148,8 +148,8 @@ export default function Food() {
         </label>
 
         {!q && repeat && mealItems(meal).length === 0 && (
-          <button type="button" onClick={repeatMeal} className="row" style={{ width: '100%', textAlign: 'left', background: 'var(--accSoft)', border: 0, borderRadius: 12, padding: '10px 12px', cursor: 'pointer', color: 'var(--accInk)', gap: 10 }}>
-            <Icon name="plus" size={18} color="var(--accInk)" />
+          <button type="button" onClick={repeatMeal} className="row" style={{ width: '100%', textAlign: 'left', background: 'var(--soft)', border: 0, borderRadius: 12, padding: '10px 12px', cursor: 'pointer', color: 'var(--brInk)', gap: 10 }}>
+            <Icon name="plus" size={18} color="var(--brInk)" />
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>Same as {repeat.label}'s {meal.toLowerCase()}</span>
               <span style={{ display: 'block', fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{repeat.items.map((f) => f.n).join(', ')} · {fmtInt(kcalOf(repeat.items))} kcal</span>
@@ -164,7 +164,7 @@ export default function Food() {
               <p style={{ fontSize: 14, fontWeight: 600 }}>{f.n}{f.custom && <span className="sub"> · yours</span>}</p>
               <p className="sub" style={{ marginTop: 1 }}>{f.portion} · {f.k} kcal · {f.p} g protein</p>
             </button>
-            <button type="button" onClick={() => add(f)} aria-label={`Add ${f.n} to ${meal}`} style={{ width: 40, height: 40, borderRadius: 20, border: '1.5px solid var(--acc)', background: 'var(--card)', color: 'var(--acc)', fontSize: 22, fontWeight: 600, cursor: 'pointer', flex: 'none' }}>+</button>
+            <button type="button" onClick={() => add(f)} aria-label={`Add ${f.n} to ${meal}`} style={{ width: 40, height: 40, borderRadius: 20, border: '1.5px solid var(--br)', background: 'var(--card)', color: 'var(--br)', fontSize: 22, fontWeight: 600, cursor: 'pointer', flex: 'none' }}>+</button>
           </div>
         ))}
         {q && results.length === 0 && <p className="empty" style={{ padding: '4px 0' }}>No match for “{q}”. Add it as your own food below.</p>}

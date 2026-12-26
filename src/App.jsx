@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { demoState, useStore } from './lib/store.jsx';
+import { dayLook } from './lib/looks.js';
 import { useNudges } from './lib/nudges.js';
 import { BodyFields, Nav, Sheet, useToast } from './ui.jsx';
+import Sky from './Sky.jsx';
 import Today from './screens/Today.jsx';
 import Log from './screens/Log.jsx';
 import Food from './screens/Food.jsx';
@@ -69,6 +71,12 @@ function Onboarding() {
   );
 }
 
+/** Colour behind the phone's status bar: the top of the sky, or the plain background. */
+const BAR_COLOR = {
+  dk: { usual: '#0C110F', mind: '#071A33', body: '#322942', both: '#0A0A14' },
+  lt: { usual: '#F2F4F1', mind: '#7CC4FF', body: '#D9CED6', both: '#B3AED0' },
+};
+
 export default function App() {
   const store = useStore();
   const { state, setProfile, logBreak, addWater } = store;
@@ -77,13 +85,15 @@ export default function App() {
   const sysDark = useSystemDark();
   const pref = state.profile.theme;
   const theme = pref === 'dark' || (pref === 'system' && sysDark) ? 'dk' : 'lt';
+  const look = state.onboarded ? dayLook(state, store.today) : null;
+  const skin = look ? `${theme} looked look-${look}` : theme;
 
   useNudges(state, { toast, logBreak, addWater });
 
   useEffect(() => {
-    document.documentElement.className = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dk' ? '#0C110F' : '#F2F4F1');
-  }, [theme]);
+    document.documentElement.className = skin;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR_COLOR[theme][look || 'usual']);
+  }, [skin, theme, look]);
 
   const flipTheme = () => setProfile({ theme: theme === 'dk' ? 'light' : 'dark' });
   const setThemePref = (v) => setProfile({ theme: v });
@@ -106,7 +116,8 @@ export default function App() {
   };
 
   return (
-    <div className={`app ${theme}`}>
+    <div className={`app ${skin}`}>
+      <Sky key={`${look}-${theme}`} look={look} dark={theme === 'dk'} />
       <div key={store.today} style={{ display: 'contents' }}>{screens[route] || screens.today}</div>
       <Nav route={route} />
       {!state.onboarded && <Onboarding />}
