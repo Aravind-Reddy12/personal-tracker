@@ -28,42 +28,42 @@
   --br:#62D0FF;--brInk:#9FE2FF;--onbr:#03202E;--soft:#12324A;
   --track:#22334B;--line:#1C2C44;--bd:#2B4160;
   --sh:0 0 0 1px rgba(98,208,255,.20);--nav:rgba(17,32,54,.97);--r:22px;
-  --sky:linear-gradient(#071A33,#0A2A45 70%,#060E1B);
+  --skyTop:#071A33;--sky:linear-gradient(var(--skyTop),#0A2A45 70%,#060E1B);
 }
 .dk.look-body {
   --bg:#141217;--card:#1F1C23;--ink:#E9E4EC;--mut:#A79FAE;
   --br:#AE94CB;--brInk:#CDB8E4;--onbr:#1E1429;--soft:#322C39;
   --track:#332E39;--line:#2A2630;--bd:#443E4C;
   --sh:0 10px 30px rgba(0,0,0,.18);--nav:rgba(37,33,42,.97);--r:32px;
-  --sky:linear-gradient(#322942,#221C2C 60%,#141217);
+  --skyTop:#322942;--sky:linear-gradient(var(--skyTop),#221C2C 60%,#141217);
 }
 .dk.look-both {
   --bg:#07070B;--card:#13131B;--ink:#F5F3EC;--mut:#A6A4B0;
   --br:#F3E3A2;--brInk:#F8EDC0;--onbr:#262004;--soft:#302C1C;
   --track:#2A2A36;--line:#22222C;--bd:#3B3A48;
   --sh:0 0 0 1px rgba(243,227,162,.26);--nav:rgba(22,22,31,.97);--r:12px;
-  --sky:linear-gradient(#0A0A14,#17162A 75%,#07070B);
+  --skyTop:#0A0A14;--sky:linear-gradient(var(--skyTop),#17162A 75%,#07070B);
 }
 .lt.look-mind {
   --bg:#EAF4FD;--card:#FFFFFF;--ink:#0B1E33;--mut:#3F566C;
   --br:#0B5FB0;--brInk:#0B5FB0;--onbr:#FFFFFF;--soft:#DCEDFC;
   --track:#DFE8F1;--line:#E4ECF4;--bd:#CBD9E6;
   --sh:0 8px 24px rgba(11,95,176,.12);--nav:rgba(255,255,255,.96);--r:22px;
-  --sky:linear-gradient(#7CC4FF,#BFE2FF 60%,#EAF4FD);
+  --skyTop:#7CC4FF;--sky:linear-gradient(var(--skyTop),#BFE2FF 60%,#EAF4FD);
 }
 .lt.look-body {
   --bg:#F3EFEF;--card:#FDFBFB;--ink:#2A232D;--mut:#655C68;
   --br:#6E5A7C;--brInk:#6E5A7C;--onbr:#FFFFFF;--soft:#EAE4EC;
   --track:#E5DEE3;--line:#ECE6E9;--bd:#D5CCD3;
   --sh:0 8px 28px rgba(70,50,80,.07);--nav:rgba(253,251,251,.96);--r:32px;
-  --sky:linear-gradient(#D9CED6,#E8E0E3 60%,#F3EFEF);
+  --skyTop:#D9CED6;--sky:linear-gradient(var(--skyTop),#E8E0E3 60%,#F3EFEF);
 }
 .lt.look-both {
   --bg:#E9E7F0;--card:#FFFFFF;--ink:#1B1926;--mut:#55516A;
   --br:#3B3560;--brInk:#3B3560;--onbr:#FFFFFF;--soft:#E6E3F2;
   --track:#DFDCEA;--line:#E7E5EF;--bd:#CCC8DC;
   --sh:0 0 0 1px rgba(59,53,96,.16);--nav:rgba(255,255,255,.96);--r:12px;
-  --sky:linear-gradient(#B3AED0,#D3CFE4 75%,#E9E7F0);
+  --skyTop:#B3AED0;--sky:linear-gradient(var(--skyTop),#D3CFE4 75%,#E9E7F0);
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -210,6 +210,8 @@ h1, h2 { margin: 0; }
 /* The native date input sits invisibly on top, so tapping the label opens the picker. */
 .daybar-mid input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; -webkit-appearance: none; appearance: none; border: 0; }
 
+/* The phone paints the strip behind the clock with the page's own background, so match the sky. */
+html.looked, .looked body { background: var(--skyTop); }
 .app { position: relative; }
 .app .page { position: relative; }
 /* Room for the sky between the title and the first card. */
@@ -225,7 +227,8 @@ h1, h2 { margin: 0; }
 
 .sky-twinkle { animation: sky-twinkle 3s ease-in-out infinite alternate; }
 .sky-twinkle.slow { animation-duration: 6s; }
-.sky-ripple { animation: sky-ripple 5s ease-in-out infinite alternate; }
+.sky-curtain { animation: sky-curtain 11s ease-in-out infinite alternate; }
+.sky-curtain.back { animation-duration: 17s; animation-direction: alternate-reverse; }
 .sky-shoot { opacity: 0; animation: sky-shoot 7s ease-in infinite; }
 .sky-spin { animation: sky-spin 60s linear infinite; }
 .sky-pulse { animation: sky-pulse 3s ease-in-out infinite alternate; }
@@ -238,7 +241,7 @@ h1, h2 { margin: 0; }
 .sky-ripples { animation: sky-ripples 7s ease-in-out infinite alternate; }
 @keyframes sky-in { from { opacity: 0; } }
 @keyframes sky-twinkle { from { opacity: .2; } to { opacity: 1; } }
-@keyframes sky-ripple { from { transform: translateX(-1.5%) scaleY(.88); opacity: .7; } to { transform: translateX(1.5%) scaleY(1.06); opacity: 1; } }
+@keyframes sky-curtain { from { transform: translateX(-4%) scaleY(.94); opacity: .45; } to { transform: translateX(4%) scaleY(1.05); opacity: 1; } }
 @keyframes sky-shoot { 0%, 60% { transform: none; opacity: 0; } 63% { opacity: 1; } 72%, 100% { transform: translate(-49%, 28%); opacity: 0; } }
 @keyframes sky-spin { to { transform: rotate(360deg); } }
 @keyframes sky-pulse { from { transform: scale(.9); opacity: .55; } to { transform: scale(1.1); opacity: 1; } }

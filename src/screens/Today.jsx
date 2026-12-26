@@ -7,6 +7,7 @@ import { dayEnergy, fmtDay, foodTarget, goalProgress, noPlanReason, projection, 
 import { dayLook, lookLine } from '../lib/looks.js';
 import { fmtClock, fmtDur, fmtInt, fmtLongDate, fromMin, greeting, nowTime, toMin } from '../lib/time.js';
 import { StreaksCard } from './Streaks.jsx';
+import { PreviewBar } from '../LookPreview.jsx';
 import { DayBar, Icon, LinkRow, Ring, Note } from '../ui.jsx';
 
 /** Calorie deficit card: what is left to eat while meals are still to come, the deficit once the day is full. */
@@ -82,13 +83,13 @@ function GoalCard({ state, today }) {
   );
 }
 
-export default function Today({ theme, flipTheme }) {
+export default function Today({ theme, flipTheme, preview, setPreview }) {
   const { state, today, isPast, remove, setDayMode } = useStore();
   const [, tick] = useState(0);
   const t = targets(state);
   const body = bodyScore(state, today);
   const mind = mindScore(state, today);
-  const line = lookLine(dayLook(state, today), body, mind);
+  const line = preview ? null : lookLine(dayLook(state, today), body, mind);
   const tip = advice(state, today);
   const food = dayFood(state, today);
   const act = dayActivity(state, today);
@@ -131,6 +132,7 @@ export default function Today({ theme, flipTheme }) {
         </div>
       </div>
 
+      <PreviewBar preview={preview} setPreview={setPreview} />
       <DayBar />
 
       <div className="card stack">

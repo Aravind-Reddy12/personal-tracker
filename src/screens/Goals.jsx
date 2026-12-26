@@ -4,6 +4,7 @@ import { ACTIVITIES, BODY_LOW, MIND_HIGH, bmi, bmiBand, latestWeight, targets } 
 import { ageOn } from '../lib/energy.js';
 import { GOAL_KINDS, goalProgress, goalTitle } from '../lib/insights.js';
 import { addDays, fmtDur, parseKey } from '../lib/time.js';
+import { PreviewButton } from '../LookPreview.jsx';
 import { Bar, Icon, LinkRow, Sheet, Toggle, useToast } from '../ui.jsx';
 
 const DEFAULTS = { weight: 68, activity: 3, sleep: 450, gaming: 120, protein: 110, kcal: 2200 };
@@ -40,7 +41,7 @@ function GoalSheet({ goal, onSave, onDelete, onClose }) {
   );
 }
 
-export default function Goals({ setThemePref }) {
+export default function Goals({ setThemePref, setPreview }) {
   const store = useStore();
   const { state, realToday: today, setProfile, saveGoal, removeGoal } = store;
   const toast = useToast();
@@ -159,6 +160,7 @@ export default function Goals({ setThemePref }) {
           <div><p style={{ fontSize: 14, fontWeight: 600 }}>Looks that follow your scores</p><p className="sub">The app changes when Mind is {MIND_HIGH} or more, or Body is under {BODY_LOW}.</p></div>
           <Toggle label="Looks that follow your scores" on={state.profile.looks !== false} onChange={(v) => setProfile({ looks: v })} />
         </div>
+        <PreviewButton setPreview={setPreview} />
         <div className="grid2">
           <label className="field">Carbs target (g)<input inputMode="numeric" value={t.carbs} onChange={(e) => setProfile({ targets: { ...state.profile.targets, carbs: parseInt(e.target.value, 10) || 0 } })} /></label>
           <label className="field">Fat target (g)<input inputMode="numeric" value={t.fat} onChange={(e) => setProfile({ targets: { ...state.profile.targets, fat: parseInt(e.target.value, 10) || 0 } })} /></label>

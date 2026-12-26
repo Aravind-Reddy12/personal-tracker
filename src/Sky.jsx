@@ -1,6 +1,8 @@
 // The moving sky behind the top of every screen when a look is on (see lib/looks.js).
-// Each moving part is its own <svg> layer that only animates transform and opacity, so the
+// Each moving part is its own layer that only animates transform and opacity, so the
 // phone's GPU does the work and nothing is redrawn frame by frame.
+
+import { Fragment, useLayoutEffect, useRef } from 'react';
 
 const W = 390;
 const H = 340;
@@ -40,34 +42,67 @@ function rays(cx, cy, count, inner, short, long, width) {
   }).join('');
 }
 
-/** One curtain of light. Three groups of beams rise and fall out of step, which makes it ripple. */
-function Curtain({ id, y0, wave, phase, height, count, step }) {
-  return [0, 1, 2].map((g) => (
-    <Layer key={g} move="sky-ripple" at={[195, y0]} delay={g * 3.4 + phase}>
-      {Array.from({ length: count }, (_, i) => {
-        if (i % 3 !== g) return null;
-        const y = y0 + wave * Math.sin(i * 0.33 + phase);
-        const h = height * (0.72 + 0.28 * Math.sin(i * 1.7 + phase));
-        return <ellipse key={i} cx={i * step - 50} cy={n1(y - h / 2)} rx={n1(step * 1.15)} ry={n1(h / 2)} fill={`url(#${id})`} />;
-      })}
-    </Layer>
-  ));
+/** Each curtain: where its lower edge hangs, how much it waves, how tall it is, and its colours from top to bottom. */
+const CURTAINS = [
+  { y: 128, wave: 13, height: 118, shift: 2.2, colors: ['112,92,255', '104,120,255', '140,176,255'], glow: 0.7 },
+  { y: 172, wave: 17, height: 138, shift: 0, colors: ['88,104,255', '66,170,255', '140,244,255'], glow: 0.95 },
+];
+/** The curtain is wider than the screen on each side, so its ends never show while it sways. */
+const SPILL = 60;
+
+/**
+ * Paints one unbroken curtain, a thin column at a time. `rays` changes where the bright rays sit,
+ * so two paintings of the same curtain can fade into each other and shimmer without leaving gaps.
+ */
+function paintCurtain(canvas, { y, wave, height, shift, colors, glow }, rays) {
+  const scale = 2;
+  const width = W + SPILL * 2;
+  canvas.width = width * scale;
+  canvas.height = H * scale;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.scale(scale, scale);
+  const [top, middle, low] = colors;
+  for (let x = 0; x < width; x += 1 / scale) {
+    const edge = y + wave * Math.sin(x * 0.017 + shift) + wave * 0.4 * Math.sin(x * 0.041 + shift * 2);
+    const broad = 0.5 + 0.5 * Math.sin(x * 0.033 + rays * 2.4 + 0.8 * Math.sin(x * 0.013 + rays));
+    const fine = 0.5 + 0.25 * Math.sin(x * 0.19 + rays * 5) + 0.25 * Math.sin(x * 0.47 + rays * 3 + Math.sin(x * 0.07));
+    const light = glow * (0.42 + 0.38 * broad + 0.2 * fine);
+    const tall = height * (0.72 + 0.2 * broad + 0.08 * fine);
+    const soft = 16;
+    const fill = ctx.createLinearGradient(0, edge - tall, 0, edge + soft);
+    const foot = tall / (tall + soft);
+    fill.addColorStop(0, `rgba(${top},0)`);
+    fill.addColorStop(foot * 0.4, `rgba(${top},${0.28 * light})`);
+    fill.addColorStop(foot * 0.75, `rgba(${middle},${0.6 * light})`);
+    fill.addColorStop(foot * 0.96, `rgba(${low},${light})`);
+    fill.addColorStop(1, `rgba(${low},0)`);
+    ctx.fillStyle = fill;
+    ctx.fillRect(x, edge - tall, 1 / scale, tall + soft);
+  }
+}
+
+function Curtain({ curtain, rays, move }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => paintCurtain(ref.current, curtain, rays), [curtain, rays]);
+  const style = { left: `${(-SPILL / W) * 100}%`, width: `${((W + SPILL * 2) / W) * 100}%`, transformOrigin: `50% ${(curtain.y / H) * 100}%` };
+  return <canvas ref={ref} className={`sky-layer ${move}`} style={style} />;
 }
 
 function NorthernLights() {
   return (
     <>
       <Stars color="#DCEFFF" />
-      <Layer>
-        <Grad id="sky-violet" round fx=".5" fy=".9" stops={[[0, '#A9C2FF', 0.85], [0.35, '#6A83FF', 0.5], [1, '#6A5CFF', 0]]} />
-        <Grad id="sky-cyan" round fx=".5" fy=".9" stops={[[0, '#A6F8FF', 0.95], [0.3, '#4FC8FF', 0.6], [1, '#4F7BFF', 0]]} />
-      </Layer>
-      <Curtain id="sky-violet" y0={172} wave={16} phase={2.2} height={150} count={25} step={20} />
-      <Curtain id="sky-cyan" y0={212} wave={20} phase={0} height={150} count={33} step={15} />
+      {CURTAINS.map((c) => (
+        <Fragment key={c.y}>
+          <Curtain curtain={c} rays={1} move="sky-curtain" />
+          <Curtain curtain={c} rays={2} move="sky-curtain back" />
+        </Fragment>
+      ))}
       <Layer move="sky-shoot"><path d="M330 22l34-17" stroke="#EAF8FF" strokeWidth="2" strokeLinecap="round" /></Layer>
       <Layer>
-        <path d="M0 262L48 222L84 246L140 200L196 250L246 214L300 252L346 218L390 244V340H0Z" fill="#0A1A2E" />
-        <path d="M0 290L70 250L130 280L210 240L290 284L350 256L390 274V340H0Z" fill="var(--bg)" />
+        <path d="M0 240L48 204L84 226L140 184L196 232L246 198L300 234L346 202L390 226V340H0Z" fill="#0A1A2E" />
+        <path d="M0 280L70 240L130 270L210 230L290 274L350 246L390 264V340H0Z" fill="var(--bg)" />
       </Layer>
     </>
   );
