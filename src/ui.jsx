@@ -86,6 +86,41 @@ export function Header({ eyebrow, title, right, back }) {
   );
 }
 
+/** A tappable row with a title, a line of detail and a chevron. */
+export function LinkRow({ href, title, text }) {
+  return (
+    <a href={href} className="row" style={{ justifyContent: 'space-between', minHeight: 44, borderTop: '1px solid var(--line)', paddingTop: 10, textDecoration: 'none', color: 'var(--ink)' }}>
+      <span style={{ fontSize: 14, fontWeight: 700 }}>{title}<span className="sub" style={{ display: 'block', fontWeight: 500 }}>{text}</span></span>
+      <Icon name="chev" size={18} color="var(--mut)" />
+    </a>
+  );
+}
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const SEXES = [['male', 'Male'], ['female', 'Female'], [undefined, 'Not set']];
+
+/** Birth month, birth year and sex. `birth` is saved as 'YYYY-MM' once both parts are picked. */
+export function BodyFields({ birth, sex, onChange }) {
+  const [y0, m0] = (birth || '-').split('-');
+  const [m, setM] = useState(m0);
+  const [y, setY] = useState(y0);
+  const thisYear = new Date().getFullYear();
+  const set = (ny, nm) => { setY(ny); setM(nm); onChange({ birth: ny && nm ? `${ny}-${nm}` : undefined }); };
+  return (
+    <>
+      <div className="grid2">
+        <label className="field">Birth month<select value={m} onChange={(e) => set(y, e.target.value)}><option value="">Month</option>{MONTHS.map((n, i) => <option key={n} value={String(i + 1).padStart(2, '0')}>{n}</option>)}</select></label>
+        <label className="field">Birth year<select value={y} onChange={(e) => set(e.target.value, m)}><option value="">Year</option>{Array.from({ length: 88 }, (_, i) => thisYear - 13 - i).map((n) => <option key={n}>{n}</option>)}</select></label>
+      </div>
+      <div className="field">Sex, for the calorie formula only
+        <div className="grid3">
+          {SEXES.map(([v, l]) => <button key={l} type="button" className={`seg${sex === v ? ' on' : ''}`} aria-pressed={sex === v} onClick={() => onChange({ sex: v })}>{l}</button>)}
+        </div>
+      </div>
+    </>
+  );
+}
+
 export function Sheet({ title, onClose, children }) {
   return (
     <div className="sheet-bg" onClick={onClose} role="presentation">

@@ -3,8 +3,53 @@ import { useStore } from '../lib/store.jsx';
 import {
   DAY_MODES, MODE_LABEL, advice, weekMode, bodyLabel, bodyScore, dayActivity, dayFood, dayGaming, dayNaps, daySleep, isWorkMode, mindLabel, mindScore, targets, workDay,
 } from '../lib/calc.js';
+import { dayEnergy, fmtDay, foodTarget, noPlanReason, projection, weighInDue } from '../lib/energy.js';
 import { fmtClock, fmtDur, fmtInt, fmtLongDate, fromMin, greeting, nowTime, toMin } from '../lib/time.js';
-import { Bar, DayBar, Icon, Ring, Note } from '../ui.jsx';
+import { DayBar, Icon, LinkRow, Ring, Note } from '../ui.jsx';
+
+/** Calorie deficit card: what is left to eat while meals are still to come, the deficit once the day is full. */
+function EnergyCard({ state, today, isPast }) {
+  const e = dayEnergy(state, today);
+  const target = foodTarget(state, today, e);
+  const why = noPlanReason(state, today);
+  const left = target - e.eaten;
+  const planned = e.burned - target;
+  const p = why || isPast ? null : projection(state, today);
+  const settled = isPast || e.full;
+  const over = e.deficit < 0;
+  const pct = (v) => `${Math.max(0, Math.min(100, (v / Math.max(e.burned, e.eaten, 1)) * 100))}%`;
+  const { birth, sex } = state.profile;
+  let note = null;
+  if (settled && !e.logged) note = null;
+  else if (over) note = { tone: 'warn', title: `${fmtInt(-e.deficit)} kcal over what you ${isPast ? 'burned' : 'burn'}`, text: 'One day over is fine. Your weekly average is what counts.' };
+  else if (settled && e.eaten < e.rest && !isPast) note = { tone: 'warn', title: `You can still eat ${fmtInt(Math.max(left, 0))} kcal`, text: `You have eaten less than your body burns at rest (${fmtInt(e.rest)}). ${e.workout > 200 ? 'After a workout, have' : 'Have'} a snack with protein.` };
+  else if (!isPast && settled && left > 0) note = { tone: 'good', title: `You can still eat ${fmtInt(left)} kcal`, text: planned > 0 ? `That keeps your ${fmtInt(planned)} deficit. Past ${fmtInt(e.deficit)} more, you are out of deficit today.` : 'That matches what you burn today.' };
+  else if (!isPast && left <= 0) note = { tone: 'info', title: 'Food target reached', text: `${fmtInt(e.deficit)} kcal more and you are out of deficit today.` };
+  return (
+    <div className="card stack">
+      <a href="#/energy" className="stack" style={{ textDecoration: 'none', color: 'var(--ink)' }}>
+        <div className="between" style={{ alignItems: 'center' }}><p className="lbl">{isPast ? 'Calorie balance that day' : 'Calorie deficit today'}</p><Icon name="chev" size={18} color="var(--mut)" /></div>
+        {settled
+          ? <p className="big" style={{ fontSize: 34, lineHeight: 1.1 }}>{e.logged ? fmtInt(Math.abs(e.deficit)) : '–'} <span className="unit" style={{ fontSize: 14 }}>{!e.logged ? 'no food logged' : over ? 'kcal over what you burned' : 'kcal below what you burn'}</span></p>
+          : <p className="big" style={{ fontSize: 34, lineHeight: 1.1 }}>{fmtInt(Math.max(left, 0))} <span className="unit" style={{ fontSize: 14 }}>{planned > 0 ? `kcal left to eat, for a ${fmtInt(planned)} deficit` : 'kcal left to eat'}</span></p>}
+        <div className="grid3">
+          {[['Burned', e.burned], ['Eaten', e.eaten], ['Your target', target]].map(([l, v]) => <div key={l}><p className="lbl" style={{ fontSize: 12 }}>{l}</p><p style={{ fontSize: 17, fontWeight: 800 }}>{fmtInt(v)}</p></div>)}
+        </div>
+        <div role="img" aria-label={`Eaten ${e.eaten} of ${e.burned} burned, target ${target}`} style={{ position: 'relative', height: 22 }}>
+          <div style={{ position: 'absolute', left: 0, right: 0, top: 6, height: 10, borderRadius: 5, background: 'var(--track)' }} />
+          <div style={{ position: 'absolute', left: 0, width: pct(e.eaten), top: 6, height: 10, borderRadius: 5, background: over ? 'var(--warn)' : 'var(--acc)', transition: 'width .3s' }} />
+          <div style={{ position: 'absolute', left: `calc(${pct(target)} - 3px)`, top: 0, width: 3, height: 22, borderRadius: 2, background: 'var(--ink)' }} />
+        </div>
+        {!isPast && !settled && <p className="sub">Burned is for the whole day{e.workout ? ', workouts included' : '. It goes up when you log a workout'}.</p>}
+      </a>
+      {note && <Note tone={note.tone} title={note.title} text={note.text} icon="food" />}
+      {!isPast && (!birth || !sex) && <LinkRow href="#/details" title="Add your details" text={`${!birth && !sex ? 'Age and sex' : birth ? 'Sex' : 'Age'} not set, so these are rough numbers`} />}
+      {!isPast && weighInDue(state, today) && <LinkRow href="#/weight" title="Time to weigh in" text="It keeps your goal date right" />}
+      {p?.plan && <LinkRow href="#/goal-date" title={`${p.target} kg around ${fmtDay(p.plan.date, today)}`} text={`${p.toLose.toFixed(1)} kg to go at your planned pace`} />}
+      {!isPast && why === 'nogoal' && <LinkRow href="#/goal-date" title="Set a target weight" text="See when you would get there" />}
+    </div>
+  );
+}
 
 export default function Today({ theme, flipTheme }) {
   const { state, today, isPast, remove, setDayMode } = useStore();
@@ -36,7 +81,6 @@ export default function Today({ theme, flipTheme }) {
     ...state.rests.filter((r) => r.date === today).map((r) => ({ id: r.id, list: 'rests', t: r.time, c: 'var(--accLight)', what: r.kind, v: 'Rest' })),
   ].sort((a, b) => a.t.localeCompare(b.t));
 
-  const actNames = [...new Set(act.items.map((a) => a.kind.toLowerCase()))];
   const sleepDiff = sleep ? t.sleep - sleep.min - naps.min : 0;
 
   return (
@@ -79,17 +123,9 @@ export default function Today({ theme, flipTheme }) {
         )}
       </div>
 
+      <EnergyCard state={state} today={today} isPast={isPast} />
+
       <div className="grid2">
-        <a href="#/food" className="card stack" style={{ textDecoration: 'none', color: 'var(--ink)', gap: 4 }}>
-          <p className="lbl">Eaten</p>
-          <p className="big" style={{ fontSize: 22 }}>{fmtInt(food.k)} <span className="unit">/ {fmtInt(t.kcal)} kcal</span></p>
-          <Bar pct={(food.k / t.kcal) * 100} color={food.k > t.kcal ? 'var(--warn)' : undefined} />
-        </a>
-        <a href="#/log" className="card stack" style={{ textDecoration: 'none', color: 'var(--ink)', gap: 4 }}>
-          <p className="lbl">Burned</p>
-          <p className="big" style={{ fontSize: 22 }}>{fmtInt(act.kcal)} <span className="unit">kcal · {act.min} min</span></p>
-          <span className="sub">{actNames.length ? actNames.join(' + ').replace(/^./, (c) => c.toUpperCase()) : 'Tap to log a workout'}</span>
-        </a>
         <a href="#/sleep" className="card stack" style={{ textDecoration: 'none', color: 'var(--ink)', gap: 4 }}>
           <p className="lbl">Slept</p>
           <p className="big" style={{ fontSize: 22 }}>{sleep ? fmtDur(sleep.min) : '–'}{naps.min ? <span className="unit"> + {fmtDur(naps.min)} nap</span> : null}</p>

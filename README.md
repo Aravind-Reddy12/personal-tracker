@@ -24,12 +24,16 @@ It works offline after the first load.
 
 | Screen | What it does |
 | --- | --- |
-| Today | Body and Mind scores, rest advice, calories in and out, sleep, gaming vs cap, desk time, today's log |
+| Today | Body and Mind scores, rest advice, calorie deficit and what is left to eat, sleep, gaming vs cap, desk time, today's log |
 | Quick log (+) | Activities with calorie estimate (MET × intensity × your weight), gaming (manual or live timer), rest, daily check-in |
 | Food | About 140 common Indian foods with calories and macros, per-meal log with portions, your own custom foods |
 | Sleep & rest | "Going to bed" / "I'm awake" timer or manual times, quality, 7-night chart, sleep debt, training vs rest week |
-| Insights | Week and month score trends, totals and patterns (gaming vs next-day mood, bedtime on workout days, protein, breaks, streak) |
-| Goals & BMI | BMI with trend, weight log, goals (weight, activity per week, sleep, gaming cap, protein, calories), theme, backup |
+| Insights | Week and month score trends, deficit analysis, totals and patterns (gaming vs next-day mood, bedtime on workout days, protein, breaks, streak) |
+| Calorie balance | Resting burn, daily living and workouts against food, and which of the last 12 days were in deficit |
+| Goal date | Target weight, daily deficit plan (300, 400 or 500 kcal) and the date it leads to |
+| Weight | Log, fix or delete a weight for any day, chart, weekly weigh-in day |
+| Your details | Birth month, sex and height, which set the resting burn |
+| Goals & BMI | BMI with trend, goals (weight, activity per week, sleep, gaming cap, protein, calories), theme, backup |
 | Work & desk time | Office / WFH / Off week, work hours, move breaks, water, estimated sitting time, nudge settings, notifications |
 
 ## How the scores work
@@ -46,3 +50,18 @@ Both scores run from 5 to 99 and are recalculated from your logs (`src/lib/calc.
 Nudges (move, eye, water, gaming cap, wind-down) fire while the app is open, and as system
 notifications in the background if you allow them. Browsers can't wake a closed web app, so keep
 it open in a tab at work.
+
+## How the calorie numbers work
+
+All of it is an estimate, in `src/lib/energy.js`.
+
+- **Resting burn**: Mifflin-St Jeor from weight, height, age and sex. With sex not set it uses the
+  midpoint of the male and female formulas.
+- **Day's burn**: resting burn x 1.2 for desk work and moving around, plus workouts with the resting
+  part taken out so it is not counted twice.
+- **Full days**: only days with breakfast, lunch and dinner logged (or marked complete) go into averages.
+- **Food target**: burn minus your planned deficit, never below resting burn. A calorie goal you add
+  yourself replaces it. No deficit is planned under 18, below BMI 18.5 or at your target weight.
+- **Goal date**: weight to lose x 7,700 kcal per kg, divided by the daily deficit.
+- **Scale correction**: after a skipped first week plus 3 weeks of weigh-ins, the gap between the scale
+  and the logged food corrects your burn, by at most 400 kcal a day.

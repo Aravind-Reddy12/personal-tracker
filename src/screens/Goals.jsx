@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
 import { demoState, useStore } from '../lib/store.jsx';
 import { ACTIVITIES, bmi, bmiBand, latestWeight, targets } from '../lib/calc.js';
+import { ageOn } from '../lib/energy.js';
 import { GOAL_KINDS, goalProgress, goalTitle } from '../lib/insights.js';
 import { addDays, fmtDur, parseKey } from '../lib/time.js';
-import { Bar, Icon, Sheet, useToast } from '../ui.jsx';
+import { Bar, Icon, LinkRow, Sheet, useToast } from '../ui.jsx';
 
 const DEFAULTS = { weight: 68, activity: 3, sleep: 450, gaming: 120, protein: 110, kcal: 2200 };
 
@@ -41,7 +42,7 @@ function GoalSheet({ goal, onSave, onDelete, onClose }) {
 
 export default function Goals({ setThemePref }) {
   const store = useStore();
-  const { state, realToday: today, setWeight, setProfile, saveGoal, removeGoal } = store;
+  const { state, realToday: today, setProfile, saveGoal, removeGoal } = store;
   const toast = useToast();
   const fileRef = useRef(null);
   const [editing, setEditing] = useState(null);
@@ -53,6 +54,7 @@ export default function Goals({ setThemePref }) {
   const kg = latestWeight(state, today);
   const b = bmi(kg, state.profile.heightCm);
   const band = bmiBand(b);
+  const age = ageOn(state.profile.birth, today);
   const t = targets(state);
 
   const month = addDays(today, -30);
@@ -118,16 +120,9 @@ export default function Goals({ setThemePref }) {
             <span>Under</span><span>Healthy</span><span>Over</span><span style={{ textAlign: 'right' }}>Obese 30+</span>
           </div>
         </div>
-        <div className="grid2">
-          <div className="field">Weight today
-            <div className="row" style={{ justifyContent: 'space-between', height: 44, borderRadius: 10, border: '1.5px solid var(--bd)', gap: 0 }}>
-              <button type="button" aria-label="Decrease weight" onClick={() => setWeight(kg - 0.1, today)} style={{ width: 44, height: 42, border: 0, background: 'transparent', fontSize: 20, fontWeight: 600, color: 'var(--acc)', cursor: 'pointer' }}>−</button>
-              <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--ink)' }}>{kg.toFixed(1)} kg</span>
-              <button type="button" aria-label="Increase weight" onClick={() => setWeight(kg + 0.1, today)} style={{ width: 44, height: 42, border: 0, background: 'transparent', fontSize: 20, fontWeight: 600, color: 'var(--acc)', cursor: 'pointer' }}>+</button>
-            </div>
-          </div>
-          <label className="field">Height (cm)<input inputMode="numeric" value={state.profile.heightCm || ''} onChange={(e) => setProfile({ heightCm: parseInt(e.target.value.replace(/\D/g, ''), 10) || 0 })} /></label>
-        </div>
+        <LinkRow href="#/weight" title={`Weight: ${kg.toFixed(1)} kg`} text="Log a weight for any day" />
+        <LinkRow href="#/goal-date" title="Goal date" text="Your deficit plan and when you reach your target" />
+        <LinkRow href="#/details" title="Your details" text={`${state.profile.heightCm} cm${age === null ? ', add your age' : `, age ${age}`}${state.profile.sex ? '' : ', sex not set'}`} />
       </div>
 
       <div className="between" style={{ alignItems: 'center' }}>
@@ -164,7 +159,7 @@ export default function Goals({ setThemePref }) {
           <label className="field">Carbs target (g)<input inputMode="numeric" value={t.carbs} onChange={(e) => setProfile({ targets: { ...state.profile.targets, carbs: parseInt(e.target.value, 10) || 0 } })} /></label>
           <label className="field">Fat target (g)<input inputMode="numeric" value={t.fat} onChange={(e) => setProfile({ targets: { ...state.profile.targets, fat: parseInt(e.target.value, 10) || 0 } })} /></label>
         </div>
-        <p className="sub">Calories, protein, sleep and gaming targets come from your goals above.</p>
+        <p className="sub">Protein, sleep and gaming targets come from your goals above. Calories follow your deficit plan unless you add a calorie goal.</p>
         <p className={sinceBackup === null || sinceBackup > 7 ? 'sub warn-t' : 'sub'}>Your data lives only on this device. {sinceBackup === null ? 'No backup yet from this app.' : sinceBackup === 0 ? 'Last backup: today.' : `Last backup: ${sinceBackup} day${sinceBackup > 1 ? 's' : ''} ago.`} Export one every week or so.</p>
         <div className="grid2">
           <button type="button" className="btn ghost" onClick={exportData}>Export backup</button>

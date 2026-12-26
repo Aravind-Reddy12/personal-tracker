@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { demoState, useStore } from './lib/store.jsx';
 import { useNudges } from './lib/nudges.js';
-import { Nav, Sheet, useToast } from './ui.jsx';
+import { BodyFields, Nav, Sheet, useToast } from './ui.jsx';
 import Today from './screens/Today.jsx';
 import Log from './screens/Log.jsx';
 import Food from './screens/Food.jsx';
@@ -9,6 +9,10 @@ import Sleep from './screens/Sleep.jsx';
 import Insights from './screens/Insights.jsx';
 import Goals from './screens/Goals.jsx';
 import Work from './screens/Work.jsx';
+import Energy from './screens/Energy.jsx';
+import GoalDate from './screens/GoalDate.jsx';
+import Weight from './screens/Weight.jsx';
+import Details from './screens/Details.jsx';
 
 function parseHash() {
   const raw = window.location.hash.replace(/^#\/?/, '');
@@ -43,18 +47,20 @@ function Onboarding() {
   const [name, setName] = useState('');
   const [height, setHeight] = useState('175');
   const [kg, setKg] = useState('70');
-  const ok = name.trim() && +height > 100 && +kg > 25;
-  const start = () => store.finishOnboarding({ name: name.trim(), heightCm: +height, kg: +kg });
+  const [body, setBody] = useState({});
+  const ok = name.trim() && +height > 100 && +kg > 25 && body.birth;
+  const start = () => store.finishOnboarding({ name: name.trim(), heightCm: +height, kg: +kg, ...body });
   return (
     <Sheet title="Welcome" onClose={() => {}}>
-      <p className="sub" style={{ fontSize: 14 }}>A few basics to work out your BMI and calories burned. Everything stays on this device.</p>
+      <p className="sub" style={{ fontSize: 14 }}>A few basics to work out your BMI, the calories your body burns and your deficit. Everything stays on this device.</p>
       <label className="field">Your name<input value={name} onChange={(e) => setName(e.target.value)} autoFocus /></label>
       <div className="grid2">
         <label className="field">Height (cm)<input inputMode="numeric" value={height} onChange={(e) => setHeight(e.target.value.replace(/\D/g, ''))} /></label>
         <label className="field">Weight (kg)<input inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value.replace(/[^\d.]/g, ''))} /></label>
       </div>
+      <BodyFields birth={body.birth} sex={body.sex} onChange={(p) => setBody((b) => ({ ...b, ...p }))} />
       <button type="button" className="btn block" disabled={!ok} onClick={start}>Start tracking</button>
-      <button type="button" className="btn ghost block" disabled={!ok} onClick={() => { start(); setTimeout(() => store.replaceAll(demoState({ ...store.state, profile: { ...store.state.profile, name: name.trim(), heightCm: +height } })), 0); }}>Start with two weeks of sample data</button>
+      <button type="button" className="btn ghost block" disabled={!ok} onClick={() => { start(); setTimeout(() => store.replaceAll(demoState({ ...store.state, profile: { ...store.state.profile, name: name.trim(), heightCm: +height, ...body } })), 0); }}>Start with two weeks of sample data</button>
       <p className="sub">Sample data lets you see every screen filled in. You can erase it later in Goals, Settings &amp; data.</p>
     </Sheet>
   );
@@ -87,6 +93,10 @@ export default function App() {
     insights: <Insights />,
     goals: <Goals setThemePref={setThemePref} />,
     work: <Work />,
+    energy: <Energy />,
+    'goal-date': <GoalDate />,
+    weight: <Weight />,
+    details: <Details />,
   };
 
   return (

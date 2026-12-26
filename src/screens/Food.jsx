@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { uid, useStore } from '../lib/store.jsx';
 import { dayFood, targets } from '../lib/calc.js';
+import { foodTarget } from '../lib/energy.js';
 import { FOODS, searchFoods } from '../lib/foods.js';
 import { addDays, fmtInt, nowTime, toMin, weekdayShort } from '../lib/time.js';
 import { Bar, DayBar, Header, Icon, Sheet, useToast } from '../ui.jsx';
@@ -29,7 +30,7 @@ export default function Food() {
   const [meal, setMeal] = useState(() => (isPast ? 'Lunch' : mealForNow()));
   const [custom, setCustom] = useState(null); // { ...food fields, was?: old name when editing }
   const [mine, setMine] = useState(false);
-  const t = targets(state);
+  const t = { ...targets(state), kcal: foodTarget(state, today) };
   const day = dayFood(state, today);
   const results = searchFoods(q, state.customFoods).slice(0, 10);
   const over = day.k > t.kcal;

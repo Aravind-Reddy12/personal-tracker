@@ -22,6 +22,7 @@ export function emptyState() {
     gaming: [],
     rests: [],
     checkins: {},
+    fullDays: {}, // days marked complete although a main meal was skipped
     work: {
       week: ['Office', 'Office', 'Office', 'Office', 'WFH', 'Off', 'Off'],
       start: '09:30',
@@ -90,13 +91,19 @@ export function StoreProvider({ children }) {
   const actions = useMemo(() => ({
     update,
     setProfile: (p) => update((s) => ({ ...s, profile: { ...s.profile, ...p } })),
-    finishOnboarding: ({ name, heightCm, kg }) => update((s) => ({
+    finishOnboarding: ({ name, heightCm, kg, birth, sex }) => update((s) => ({
       ...s,
       onboarded: true,
-      profile: { ...s.profile, name, heightCm, startKg: kg },
+      profile: { ...s.profile, name, heightCm, startKg: kg, birth, sex },
       weights: [...s.weights.filter((w) => w.date !== dateKey()), { date: dateKey(), kg }],
     })),
     setWeight: (kg, date = dayRef.current) => update((s) => ({ ...s, weights: [...s.weights.filter((w) => w.date !== date), { date, kg: Math.round(kg * 10) / 10 }] })),
+    removeWeight: (date) => update((s) => ({ ...s, weights: s.weights.filter((w) => w.date !== date) })),
+    setFullDay: (date, on) => update((s) => {
+      const fullDays = { ...s.fullDays };
+      if (on) fullDays[date] = true; else delete fullDays[date];
+      return { ...s, fullDays };
+    }),
     addActivity: (a) => update((s) => ({ ...s, activities: [...s.activities, { id: uid(), date: dayRef.current, time: at(), ...a }] })),
     addFood: (f) => update((s) => ({ ...s, foods: [...s.foods, { id: uid(), date: dayRef.current, time: at(), qty: 1, ...f }] })),
     setFoodQty: (id, qty) => update((s) => ({ ...s, foods: qty <= 0 ? s.foods.filter((x) => x.id !== id) : s.foods.map((x) => (x.id === id ? { ...x, qty } : x)) })),
@@ -157,7 +164,7 @@ export function demoState(base = emptyState()) {
   const pick = (n) => FOODS.find((f) => f.n === n);
   const meal = (date, m, time, names) => names.forEach((n) => { const f = pick(n); if (f) s.foods.push({ id: uid(), date, time, meal: m, qty: 1, ...f }); });
   const plan = ['Badminton', 'Gym', 'Walking', 'Badminton', null, 'Gym', 'Badminton'];
-  s.activities = []; s.foods = []; s.sleeps = []; s.gaming = []; s.rests = []; s.checkins = {}; s.workDays = {}; s.naps = []; s.weights = [];
+  s.activities = []; s.foods = []; s.sleeps = []; s.gaming = []; s.rests = []; s.checkins = {}; s.fullDays = {}; s.workDays = {}; s.naps = []; s.weights = [];
   for (let i = 13; i >= 0; i -= 1) {
     const d = addDays(today, -i);
     const kind = plan[i % 7];
