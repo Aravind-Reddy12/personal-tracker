@@ -94,7 +94,7 @@ export default function Today({ theme, flipTheme }) {
           <button type="button" className="icon-btn" onClick={flipTheme} aria-label={theme === 'dk' ? 'Switch to light mode' : 'Switch to dark mode'}>
             <Icon name={theme === 'dk' ? 'sun' : 'moon'} size={20} />
           </button>
-          <a href="#/goals" className="icon-btn" aria-label="Goals and BMI"><Icon name="target" color="var(--acc)" /></a>
+          <a href="#/goals" className="icon-btn" aria-label="Profile, goals and BMI"><Icon name="user" color="var(--acc)" /></a>
         </div>
       </div>
 
