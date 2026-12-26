@@ -99,14 +99,14 @@ export default function Log({ query }) {
 
       <DayBar />
 
-      <div className="grid3">
+      <div className="grid3" data-tour="log">
         {TYPES.map((n) => (LINKS[n]
           ? <a key={n} href={LINKS[n]} className="type">{n} ›</a>
           : <button key={n} type="button" className={`type${type === n ? ' on' : ''}`} aria-pressed={type === n} onClick={() => setType(n)}>{n}</button>))}
       </div>
 
       {type === 'Activity' && (
-        <div className="card stack" style={{ gap: 14 }}>
+        <div className="card stack" data-tour="log" style={{ gap: 14 }}>
           <p className="lbl">Activity</p>
           <div className="chips">
             {Object.keys(ACTIVITIES).map((n) => (

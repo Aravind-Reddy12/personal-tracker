@@ -6,6 +6,7 @@ import {
 import { dayEnergy, fmtDay, foodTarget, goalProgress, noPlanReason, projection, weighInDue } from '../lib/energy.js';
 import { dayLook, lookLine } from '../lib/looks.js';
 import { fmtClock, fmtDur, fmtInt, fmtLongDate, fromMin, greeting, nowTime, toMin } from '../lib/time.js';
+import { firstDayTasks, showFirstDay } from '../lib/tour.js';
 import { StreaksCard } from './Streaks.jsx';
 import { PreviewBar } from '../LookPreview.jsx';
 import { DayBar, Icon, LinkRow, Ring, Note } from '../ui.jsx';
@@ -83,8 +84,32 @@ function GoalCard({ state, today }) {
   );
 }
 
-export default function Today({ theme, flipTheme, preview, setPreview }) {
-  const { state, today, isPast, remove, setDayMode } = useStore();
+/** For a new person: the first things to log and where they are. Ticks itself off. */
+function FirstDayCard({ state, today, startTour, onHide }) {
+  const tasks = firstDayTasks(state, today);
+  return (
+    <div className="card stack" style={{ gap: 0 }}>
+      <div className="between" style={{ alignItems: 'center', paddingBottom: 12 }}>
+        <h2 style={{ fontSize: 16, fontWeight: 800 }}>{today > state.profile.firstDay ? 'Getting started' : 'Your first day'}</h2>
+        <p className="sub">{tasks.filter((t) => t.done).length} of {tasks.length} done</p>
+      </div>
+      {tasks.map((t) => (
+        <a key={t.id} href={t.href} className={`todo${t.done ? ' done' : ''}`}>
+          <span className="todo-tick"><Icon name="check" size={14} width={3.5} /></span>
+          <span style={{ flex: 1 }}><span className="todo-title" style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>{t.title}{t.done && <span className="vh"> (done)</span>}</span><span className="sub">{t.text}</span></span>
+          <Icon name="chev" size={18} color="var(--mut)" />
+        </a>
+      ))}
+      <div className="between" style={{ borderTop: '1px solid var(--line)', marginBottom: -8 }}>
+        <button type="button" className="link" style={{ minHeight: 44 }} onClick={startTour}>Show me around</button>
+        <button type="button" className="link" style={{ minHeight: 44, color: 'var(--mut)' }} onClick={onHide}>Hide this</button>
+      </div>
+    </div>
+  );
+}
+
+export default function Today({ theme, flipTheme, preview, setPreview, startTour }) {
+  const { state, today, isPast, remove, setDayMode, setProfile } = useStore();
   const [, tick] = useState(0);
   const t = targets(state);
   const body = bodyScore(state, today);
@@ -128,12 +153,14 @@ export default function Today({ theme, flipTheme, preview, setPreview }) {
           <button type="button" className="icon-btn" onClick={flipTheme} aria-label={theme === 'dk' ? 'Switch to light mode' : 'Switch to dark mode'}>
             <Icon name={theme === 'dk' ? 'sun' : 'moon'} size={20} />
           </button>
-          <a href="#/goals" className="icon-btn" aria-label="Profile, goals and BMI"><Icon name="user" color="var(--br)" /></a>
+          <a href="#/goals" className="icon-btn" data-tour="profile" aria-label="Profile, goals and BMI"><Icon name="user" color="var(--br)" /></a>
         </div>
       </div>
 
       <PreviewBar preview={preview} setPreview={setPreview} />
       <DayBar />
+
+      {!isPast && showFirstDay(state, today) && <FirstDayCard state={state} today={today} startTour={startTour} onHide={() => setProfile({ firstDay: null })} />}
 
       <div className="card stack">
         <div className="between">

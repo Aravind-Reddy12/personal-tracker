@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { demoState, useStore } from './lib/store.jsx';
 import { dayLook } from './lib/looks.js';
 import { useNudges } from './lib/nudges.js';
 import { BodyFields, Nav, Sheet, useToast } from './ui.jsx';
 import Sky from './Sky.jsx';
+import Tour, { TourOffer } from './Tour.jsx';
 import Today from './screens/Today.jsx';
 import Log from './screens/Log.jsx';
 import Food from './screens/Food.jsx';
@@ -65,7 +66,7 @@ function Onboarding() {
       </div>
       <BodyFields birth={body.birth} sex={body.sex} onChange={(p) => setBody((b) => ({ ...b, ...p }))} />
       <button type="button" className="btn block" disabled={!ok} onClick={start}>Start tracking</button>
-      <button type="button" className="btn ghost block" disabled={!ok} onClick={() => { start(); setTimeout(() => store.replaceAll(demoState({ ...store.state, profile: { ...store.state.profile, name: name.trim(), heightCm: +height, ...body } })), 0); }}>Start with two weeks of sample data</button>
+      <button type="button" className="btn ghost block" disabled={!ok} onClick={() => { start(); setTimeout(() => store.replaceAll(demoState({ ...store.state, profile: { ...store.state.profile, name: name.trim(), heightCm: +height, ...body, tourOffer: true } })), 0); }}>Start with two weeks of sample data</button>
       <p className="sub">Sample data lets you see every screen filled in. You can erase it later in Goals, Settings &amp; data.</p>
     </Sheet>
   );
@@ -81,6 +82,9 @@ export default function App() {
   const store = useStore();
   const { state, setProfile, logBreak, addWater } = store;
   const toast = useToast();
+  const [touring, setTouring] = useState(false);
+  const endTour = useCallback(() => setTouring(false), []);
+  const startTour = () => { setProfile({ tourOffer: false }); setTouring(true); };
   const { route, query } = useHashRoute();
   const sysDark = useSystemDark();
   const pref = state.profile.theme;
@@ -100,12 +104,12 @@ export default function App() {
   const setThemePref = (v) => setProfile({ theme: v });
 
   const screens = {
-    today: <Today theme={theme} flipTheme={flipTheme} preview={preview} setPreview={setPreview} />,
+    today: <Today theme={theme} flipTheme={flipTheme} preview={preview} setPreview={setPreview} startTour={startTour} />,
     log: <Log query={query} />,
     food: <Food />,
     sleep: <Sleep />,
     insights: <Insights />,
-    goals: <Goals setThemePref={setThemePref} setPreview={setPreview} />,
+    goals: <Goals setThemePref={setThemePref} setPreview={setPreview} startTour={startTour} />,
     work: <Work />,
     energy: <Energy />,
     'goal-date': <GoalDate />,
@@ -119,9 +123,13 @@ export default function App() {
   return (
     <div className={`app ${skin}`}>
       <Sky key={`${look}-${theme}`} look={look} dark={theme === 'dk'} />
-      <div key={store.today} style={{ display: 'contents' }}>{screens[route] || screens.today}</div>
-      <Nav route={route} />
+      <div inert={touring ? '' : undefined} style={{ display: 'contents' }}>
+        <div key={store.today} style={{ display: 'contents' }}>{screens[route] || screens.today}</div>
+        <Nav route={route} />
+      </div>
       {!state.onboarded && <Onboarding />}
+      {state.onboarded && state.profile.tourOffer && !touring && <TourOffer onStart={startTour} onSkip={() => setProfile({ tourOffer: false })} />}
+      {touring && <Tour onEnd={endTour} />}
     </div>
   );
 }
