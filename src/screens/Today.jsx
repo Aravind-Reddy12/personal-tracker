@@ -3,7 +3,7 @@ import { useStore } from '../lib/store.jsx';
 import {
   DAY_MODES, MODE_LABEL, advice, weekMode, bodyLabel, bodyScore, dayActivity, dayFood, dayGaming, dayNaps, daySleep, isWorkMode, mindLabel, mindScore, targets, workDay,
 } from '../lib/calc.js';
-import { dayEnergy, fmtDay, foodTarget, noPlanReason, projection, weighInDue } from '../lib/energy.js';
+import { dayEnergy, fmtDay, foodTarget, goalProgress, noPlanReason, projection, weighInDue } from '../lib/energy.js';
 import { fmtClock, fmtDur, fmtInt, fmtLongDate, fromMin, greeting, nowTime, toMin } from '../lib/time.js';
 import { DayBar, Icon, LinkRow, Ring, Note } from '../ui.jsx';
 
@@ -14,7 +14,6 @@ function EnergyCard({ state, today, isPast }) {
   const why = noPlanReason(state, today);
   const left = target - e.eaten;
   const planned = e.burned - target;
-  const p = why || isPast ? null : projection(state, today);
   const settled = isPast || e.full;
   const over = e.deficit < 0;
   const pct = (v) => `${Math.max(0, Math.min(100, (v / Math.max(e.burned, e.eaten, 1)) * 100))}%`;
@@ -45,9 +44,39 @@ function EnergyCard({ state, today, isPast }) {
       {note && <Note tone={note.tone} title={note.title} text={note.text} icon="food" />}
       {!isPast && (!birth || !sex) && <LinkRow href="#/details" title="Add your details" text={`${!birth && !sex ? 'Age and sex' : birth ? 'Sex' : 'Age'} not set, so these are rough numbers`} />}
       {!isPast && weighInDue(state, today) && <LinkRow href="#/weight" title="Time to weigh in" text="It keeps your goal date right" />}
-      {p?.plan && <LinkRow href="#/goal-date" title={`${p.target} kg around ${fmtDay(p.plan.date, today)}`} text={`${p.toLose.toFixed(1)} kg to go at your planned pace`} />}
-      {!isPast && why === 'nogoal' && <LinkRow href="#/goal-date" title="Set a target weight" text="See when you would get there" />}
     </div>
+  );
+}
+
+/** Weight goal card: target, expected date and how far along you are. */
+function GoalCard({ state, today }) {
+  const why = noPlanReason(state, today);
+  if (why === 'young' || why === 'light') return null;
+  if (why === 'nogoal') {
+    return (
+      <a href="#/goal-date" className="card between" style={{ textDecoration: 'none', color: 'var(--ink)', alignItems: 'center' }}>
+        <span style={{ fontSize: 14, fontWeight: 700 }}>Set a target weight<span className="sub" style={{ display: 'block', fontWeight: 500 }}>See when you would get there</span></span>
+        <Icon name="chev" size={18} color="var(--mut)" />
+      </a>
+    );
+  }
+  const g = goalProgress(state, today);
+  const date = why ? null : projection(state, today).plan?.date;
+  const kg = (v) => `${Number(v.toFixed(1))} kg`;
+  return (
+    <a href="#/goal-date" className="card stack" style={{ textDecoration: 'none', color: 'var(--ink)', gap: 10 }}>
+      <div className="between" style={{ alignItems: 'center' }}><p className="lbl">Your weight goal</p><Icon name="chev" size={18} color="var(--mut)" /></div>
+      <p className="big" style={{ fontSize: 26, lineHeight: 1.15 }}>{kg(g.target)} <span className="unit" style={{ fontSize: 14 }}>{why ? 'reached' : date ? `around ${fmtDay(date, today)}` : ''}</span></p>
+      <div role="img" aria-label={`Started at ${kg(g.start)}, now ${kg(g.now)}, goal ${kg(g.target)}`} style={{ position: 'relative', height: 18 }}>
+        <div style={{ position: 'absolute', left: 0, right: 0, top: 4, height: 10, borderRadius: 5, background: 'var(--track)' }} />
+        <div style={{ position: 'absolute', left: 0, width: `${g.pct}%`, top: 4, height: 10, borderRadius: 5, background: 'var(--acc)' }} />
+        <div style={{ position: 'absolute', left: `calc(${g.pct}% - ${(g.pct / 100) * 18}px)`, top: 0, width: 18, height: 18, boxSizing: 'border-box', borderRadius: 9, background: 'var(--acc)', border: '3px solid var(--card)' }} />
+      </div>
+      <div className="grid3">
+        {[['Start', g.start, 'left'], ['Now', g.now, 'center'], ['Goal', g.target, 'right']].map(([l, v, textAlign]) => <div key={l} style={{ textAlign }}><p style={{ fontSize: 14, fontWeight: 800 }}>{kg(v)}</p><p className="sub">{l}</p></div>)}
+      </div>
+      <p style={{ fontSize: 13, lineHeight: 1.4 }}>{why ? 'You have reached your target.' : `${g.lost > 0 ? `${kg(g.lost)} down, ` : ''}${kg(g.toLose)} to go${date ? ' at your planned pace' : ''}.`}</p>
+    </a>
   );
 }
 
@@ -123,8 +152,6 @@ export default function Today({ theme, flipTheme }) {
         )}
       </div>
 
-      <EnergyCard state={state} today={today} isPast={isPast} />
-
       <div className="grid2">
         <a href="#/sleep" className="card stack" style={{ textDecoration: 'none', color: 'var(--ink)', gap: 4 }}>
           <p className="lbl">Slept</p>
@@ -138,6 +165,10 @@ export default function Today({ theme, flipTheme }) {
             : <span className={game.min > t.gaming ? 'sub warn-t' : 'sub'}>{game.min > t.gaming ? `Over your ${fmtDur(t.gaming)} cap` : `${fmtDur(t.gaming - game.min)} left of cap`}</span>}
         </a>
       </div>
+
+      <EnergyCard state={state} today={today} isPast={isPast} />
+
+      {!isPast && <GoalCard state={state} today={today} />}
 
       <div className="card stack" style={{ gap: 12 }}>
       <a href="#/work" className="row" style={{ textDecoration: 'none', color: 'var(--ink)', gap: 12 }}>
