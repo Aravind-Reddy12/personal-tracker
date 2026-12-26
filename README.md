@@ -47,8 +47,9 @@ Both scores run from 5 to 99 and are recalculated from your logs (`src/lib/calc.
 - **Mind**: sleep, mood and energy push it up; work stress, gaming over your cap, late-night gaming
   the night before pull it down. A 20+ min workout helps.
 - **Looks**: Mind at 85 or more, Body under 60, or both at once each give the whole app its own
-  colours and moving sky (`src/lib/looks.js`, `src/Sky.jsx`). Dark and light both have them, a switch
-  in Settings turns them off, and they stay still when the phone asks for reduced motion.
+  colours and moving sky (`src/lib/looks.js`, `src/Sky.jsx`), and other days get a quiet forest. Dark
+  and light both have them, a switch in Settings turns them off, and they stay still when the phone
+  asks for reduced motion.
 - **Rest advice**: a rest day is recommended after 3+ hard days in a row combined with short sleep,
   high soreness or a low Body score.
 

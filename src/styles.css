@@ -91,7 +91,19 @@ h1, h2 { margin: 0; }
 .app { min-height: 100dvh; background: var(--bg); color: var(--ink); }
 .page { max-width: 480px; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top)) 20px calc(120px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
 
-.card { background: var(--card); border-radius: var(--r); padding: 16px; box-shadow: var(--sh); }
+.card { position: relative; background: var(--card); border-radius: var(--r); padding: 16px; box-shadow: var(--sh); }
+.card-title { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 15px; font-weight: 700; line-height: 1.25; }
+.card-ic { width: 32px; height: 32px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex: none; background: var(--soft); color: var(--brInk); }
+.between:has(> .card-title) { align-items: center; }
+/* Lit edge: cards take a little of the look's colour, and light catches the top left edge. */
+@supports (color: color-mix(in srgb, red, blue)) and (mask-composite: exclude) {
+  .card { background: linear-gradient(165deg, color-mix(in srgb, var(--br) 13%, var(--card)), var(--card) min(46%, 180px)); box-shadow: 0 14px 30px -14px rgba(0,0,0,.55); }
+  .lt .card { background: linear-gradient(165deg, color-mix(in srgb, var(--br) 9%, var(--card)), var(--card) min(46%, 180px)); box-shadow: 0 14px 30px -16px color-mix(in srgb, var(--br) 45%, transparent), 0 1px 3px rgba(18,26,22,.06); }
+  .card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; pointer-events: none;
+    background: linear-gradient(165deg, color-mix(in srgb, var(--br) 75%, transparent), color-mix(in srgb, var(--br) 12%, transparent) 38%, color-mix(in srgb, var(--br) 6%, transparent) 70%, color-mix(in srgb, var(--br) 24%, transparent));
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+  .card-ic { background: color-mix(in srgb, var(--br) 16%, transparent); }
+}
 .card.list { padding: 4px 16px; }
 .stack { display: flex; flex-direction: column; gap: 12px; }
 .row { display: flex; align-items: center; gap: 10px; }
