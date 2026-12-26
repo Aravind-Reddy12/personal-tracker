@@ -142,6 +142,17 @@ export function projection(state, today, plan = planDeficit(state)) {
   };
 }
 
+/** Your way to the target weight: first weigh-in, now, target, and how far along you are (0 to 100). Null with no target. */
+export function goalProgress(state, today) {
+  const goal = weightGoal(state);
+  if (!goal) return null;
+  const now = latestWeight(state, today);
+  const start = sortedWeights(state, today)[0]?.kg ?? now;
+  const span = start - goal.target;
+  const pct = now <= goal.target ? 100 : span > 0 ? Math.round(Math.max(0, Math.min(1, (start - now) / span)) * 100) : 0;
+  return { start, now, target: goal.target, lost: Math.round((start - now) * 10) / 10, toLose: Math.max(0, Math.round((now - goal.target) * 10) / 10), pct };
+}
+
 /** True when Today should ask for a weigh-in: it is your weigh-in day, or a week has passed. */
 export function weighInDue(state, today) {
   const day = state.profile.weighDay;

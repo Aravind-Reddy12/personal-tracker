@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyState } from './store.jsx';
-import { ageOn, dayEnergy, daysToLose, fmtDay, foodTarget, isFullDay, minTargetKg, noPlanReason, projection, recentBalance, restingBurn, scaleAdjust, weighInDue } from './energy.js';
+import { ageOn, dayEnergy, daysToLose, fmtDay, foodTarget, goalProgress, isFullDay, minTargetKg, noPlanReason, projection, recentBalance, restingBurn, scaleAdjust, weighInDue } from './energy.js';
 import { balanceInsights } from './insights.js';
 import { addDays } from './time.js';
 
@@ -123,5 +123,20 @@ describe('deficit insights', () => {
     expect(b.points[6]).toMatchObject({ eaten: 200, full: false });
     expect(b.foods[0]).toMatchObject({ n: 'x', share: 100 });
     expect(balanceInsights(s, T, 'Month').points[0]).toMatchObject({ eaten: null, full: false });
+  });
+});
+
+describe('goal progress', () => {
+  const at = (...kgs) => goalProgress(make((x) => { x.weights = kgs.map((kg, i) => ({ date: addDays(T, i - 9), kg })); }), T);
+  it('measures from the first weigh-in to the target', () => {
+    expect(at(68, 67, 66)).toEqual({ start: 68, now: 66, target: 64, lost: 2, toLose: 2, pct: 50 });
+  });
+  it('stays between 0 and 100', () => {
+    expect(at(66, 67)).toMatchObject({ lost: -1, toLose: 3, pct: 0 });
+    expect(at(66, 63.5)).toMatchObject({ toLose: 0, pct: 100 });
+    expect(at(63, 65)).toMatchObject({ toLose: 1, pct: 0 });
+  });
+  it('is null with no target', () => {
+    expect(goalProgress(make((x) => { x.goals = []; }), T)).toBe(null);
   });
 });

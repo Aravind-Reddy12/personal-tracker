@@ -24,7 +24,7 @@ It works offline after the first load.
 
 | Screen | What it does |
 | --- | --- |
-| Today | Body and Mind scores, rest advice, calorie deficit and what is left to eat, sleep, gaming vs cap, desk time, today's log |
+| Today | Body and Mind scores, rest advice, sleep, gaming vs cap, calorie deficit and what is left to eat, weight goal with expected date, desk time, today's log |
 | Quick log (+) | Activities with calorie estimate (MET × intensity × your weight), gaming (manual or live timer), rest, daily check-in |
 | Food | About 140 common Indian foods with calories and macros, per-meal log with portions, your own custom foods |
 | Sleep & rest | "Going to bed" / "I'm awake" timer or manual times, quality, 7-night chart, sleep debt, training vs rest week |
