@@ -5,6 +5,7 @@ import {
 } from '../lib/calc.js';
 import { dayEnergy, fmtDay, foodTarget, goalProgress, noPlanReason, projection, weighInDue } from '../lib/energy.js';
 import { fmtClock, fmtDur, fmtInt, fmtLongDate, fromMin, greeting, nowTime, toMin } from '../lib/time.js';
+import { StreaksCard } from './Streaks.jsx';
 import { DayBar, Icon, LinkRow, Ring, Note } from '../ui.jsx';
 
 /** Calorie deficit card: what is left to eat while meals are still to come, the deficit once the day is full. */
@@ -167,6 +168,8 @@ export default function Today({ theme, flipTheme }) {
       </div>
 
       <EnergyCard state={state} today={today} isPast={isPast} />
+
+      <StreaksCard />
 
       {!isPast && <GoalCard state={state} today={today} />}
 

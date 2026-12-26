@@ -153,6 +153,8 @@ export default function Insights() {
         {series.every((p) => !p.logged) && <p className="sub">Scores fill in as you log sleep, workouts and check-ins.</p>}
       </div>
 
+      <div className="card" style={{ padding: '10px 16px' }}><LinkRow plain href="#/report" title="Week report" text="Your goals this week, and what to work on next" /></div>
+
       <DeficitCard b={balanceInsights(state, today, range)} range={range} />
 
       <div className="grid2">

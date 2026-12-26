@@ -131,6 +131,19 @@ h1, h2 { margin: 0; }
 .empty { font-size: 13px; color: var(--mut); padding: 12px 0; line-height: 1.45; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
+/* Streak days: hit, missed, miss forgiven, still open, not counted, still to come. */
+.sdot { width: 16px; height: 16px; border-radius: 8px; display: block; flex: none; }
+.sdot.y { background: var(--acc); }
+.sdot.n { border: 2.5px solid var(--warn); }
+.sdot.s { background: var(--accLight); }
+.sdot.p { border: 2px dashed var(--acc); }
+.sdot.k { width: 6px; height: 6px; margin: 5px; background: var(--mut); }
+.sdot.f { border: 1.5px solid var(--bd); }
+.tile-ic { width: 40px; height: 40px; border-radius: 13px; background: var(--accSoft); color: var(--accInk); display: flex; align-items: center; justify-content: center; flex: none; }
+.tag { border-radius: 10px; padding: 4px 9px; font-size: 12px; font-weight: 700; white-space: nowrap; background: var(--track); color: var(--ink); }
+.tag.good { background: var(--accSoft); color: var(--accInk); }
+.tag.warn { background: var(--warnSoft); color: var(--warnInk); }
+
 .daybar { display: flex; align-items: center; gap: 4px; background: var(--card); border-radius: 22px; padding: 4px; box-shadow: var(--sh); }
 .daybar .x { display: flex; align-items: center; justify-content: center; color: var(--ink); width: 36px; height: 36px; }
 .daybar .x:disabled { opacity: .3; cursor: default; }
