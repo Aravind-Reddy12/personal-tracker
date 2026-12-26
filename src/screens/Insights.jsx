@@ -8,6 +8,7 @@ const W = 290;
 const x = (i, n) => 12 + (i * (W - 24)) / Math.max(1, n - 1);
 const y = (v) => 125 - (Math.max(20, Math.min(100, v)) - 20) * 1.25; // 20..100 -> 125..25
 
+const KEY = { width: 10, height: 10, borderRadius: 3 }; // legend swatch
 const signed = (v) => `${v >= 0 ? fmtInt(v) : `${fmtInt(-v)} over`}`;
 
 /** Deficit analysis: eaten vs burned, how the deficit adds up, and what goes with bigger or smaller ones. */
@@ -30,10 +31,11 @@ function DeficitCard({ b, range }) {
       </div>
 
       <div>
-        <div className="row sub" style={{ gap: 14, marginBottom: 8 }}>
-          <span className="row" style={{ gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 3, background: 'var(--acc)' }} />Eaten</span>
+        <div className="row sub" style={{ gap: '4px 14px', marginBottom: 12, flexWrap: 'wrap' }}>
+          <span className="row" style={{ gap: 5 }}><span style={{ ...KEY, background: 'var(--acc)' }} />Eaten, in deficit</span>
+          <span className="row" style={{ gap: 5 }}><span style={{ ...KEY, background: 'var(--warn)' }} />Eaten, over</span>
           <span className="row" style={{ gap: 5 }}><span style={{ width: 16, height: 3, borderRadius: 2, background: 'var(--ink)' }} />Burned</span>
-          <span style={{ marginLeft: 'auto' }}>the gap is your deficit</span>
+          {range === 'Week' && <span className="row" style={{ gap: 5 }}><span style={{ ...KEY, border: '1.5px dashed var(--mut)' }} />Meal missing, not counted</span>}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: `repeat(${b.points.length}, minmax(0, 1fr))`, gap: 8 }}>
           {b.points.map((p, i) => (
