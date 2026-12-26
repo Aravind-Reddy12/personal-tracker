@@ -47,7 +47,7 @@ export const FOODS = [
   { n: 'Sambar rice', portion: '1 plate (300 g)', k: 360, p: 10, c: 62, f: 7 },
   { n: 'Rasam rice', portion: '1 plate (300 g)', k: 280, p: 6, c: 55, f: 3 },
   { n: 'Rice + dal', portion: '1 plate (1½ cups rice + 1 bowl dal)', k: 460, p: 14, c: 90, f: 5 },
-  { n: 'Rice + curry', portion: '1 plate (rice + small bowl veg curry)', k: 400, p: 12, c: 65, f: 10 },
+  { n: 'Rice + curry', portion: '1 plate (rice + small bowl veg curry)', k: 400, p: 12, c: 70, f: 8 },
   { n: 'Rice + egg bhurji', portion: '1 plate (rice + 2 eggs)', k: 550, p: 20, c: 72, f: 16 },
   { n: 'Soya rice', portion: '1 plate (300 g)', k: 555, p: 23, c: 88, f: 11 },
 
@@ -191,6 +191,17 @@ export const SNACK_PICKS = [
 
 /** The same food typed slightly differently ("Rice+ curry", "rice + curry") has the same key. */
 export const foodKey = (name) => name.toLowerCase().replace(/[\s+()/,.-]+/g, ' ').trim();
+
+/**
+ * Rice + curry was often saved with calories but 0 g carbs and fat. Fill in only those two, scaled to
+ * the calories, from rice plus an average South Indian home curry (sambar, rasam, poriyal, avial, mixed veg).
+ */
+export function fillRiceCurry(s) {
+  const base = FOODS.find((f) => f.n === 'Rice + curry');
+  const fix = (f) => (foodKey(f.n) === 'rice curry' && !f.c && !f.f
+    ? { ...f, c: Math.round((base.c * f.k) / base.k), f: Math.round((base.f * f.k) / base.k) } : f);
+  return { ...s, foods: s.foods.map(fix), customFoods: s.customFoods.map(fix) };
+}
 
 /** Edit distance, capped: good enough to forgive one or two typos (biriyani, chapathi). */
 function near(a, b, max) {

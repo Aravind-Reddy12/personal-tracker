@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyState, demoState } from './store.jsx';
 import { advice, asleepMin, bedtimeTarget, bmi, bmiBand, bodyScore, burnKcal, leaveDays, mindScore, napKind, trainingStreak, workDay, workMode } from './calc.js';
 import { goalProgress, patterns, scoreSeries, summaryTiles } from './insights.js';
-import { FOODS, SNACK_PICKS, foodKey, searchFoods } from './foods.js';
+import { FOODS, SNACK_PICKS, fillRiceCurry, foodKey, searchFoods } from './foods.js';
 import { addDays, dateKey, fmtDur, spanMin } from './time.js';
 
 const today = dateKey();
@@ -192,5 +192,17 @@ describe('built-in food list', () => {
     const mine = { n: 'Rice+ curry', portion: '1 serving', k: 420, p: 12, c: 0, f: 0, custom: true };
     expect(searchFoods('rice curry', [mine])).toEqual([mine]);
     expect(searchFoods('rice curry').map((f) => f.n)).toEqual(['Rice + curry']);
+  });
+});
+
+describe('rice + curry with missing carbs and fat', () => {
+  it('fills only the two missing values, and leaves everything else alone', () => {
+    const zero = { n: 'Rice+ curry', k: 400, p: 12, c: 0, f: 0 };
+    const mine = { n: 'Rice + curry', k: 450, p: 10, c: 60, f: 15 };
+    const other = { n: 'Green tea', k: 2, p: 0, c: 0, f: 0 };
+    const out = fillRiceCurry({ ...emptyState(), foods: [zero, mine, other], customFoods: [zero] });
+    expect(out.foods).toEqual([{ ...zero, c: 70, f: 8 }, mine, other]);
+    expect(out.customFoods).toEqual([{ ...zero, c: 70, f: 8 }]);
+    expect(fillRiceCurry(out)).toEqual(out);
   });
 });
