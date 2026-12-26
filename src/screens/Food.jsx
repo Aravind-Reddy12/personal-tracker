@@ -1,3 +1,4 @@
+import { foodTarget } from '../lib/energy.js';
 import { useMemo, useRef, useState } from 'react';
 import { uid, useStore } from '../lib/store.jsx';
 import { dayFood, targets } from '../lib/calc.js';
@@ -29,7 +30,7 @@ export default function Food() {
   const [meal, setMeal] = useState(() => (isPast ? 'Lunch' : mealForNow()));
   const [custom, setCustom] = useState(null); // { ...food fields, was?: old name when editing, keep: save to the food list }
   const [mine, setMine] = useState(false);
-  const t = targets(state);
+  const t = { ...targets(state), kcal: foodTarget(state, today) };
   const day = dayFood(state, today);
   const results = searchFoods(q, state.customFoods).slice(0, 15);
   const over = day.k > t.kcal;

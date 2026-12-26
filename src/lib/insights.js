@@ -3,6 +3,7 @@ import {
   ACTIVITIES, bodyScore, mindScore, dayActivity, dayFood, daySleep, dayGaming, targets,
   latestWeight, workDay, workMode, isWorkMode, dayNaps,
 } from './calc.js';
+import { KCAL_PER_KG, dayEnergy, foodTarget, isFullDay, scaleAdjust, sortedWeights } from './energy.js';
 import { addDays, fmtClock, fmtDur, fromMin, lastNDays, toMin, weekdayIndex, weekdayShort, fmtInt } from './time.js';
 
 const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
@@ -72,7 +73,9 @@ export function summaryTiles(state, today, range) {
   const counts = {};
   acts.forEach((a) => { counts[a.kind] = (counts[a.kind] || 0) + 1; });
   const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, c]) => `${c}x ${k.toLowerCase()}`).join(', ');
-  const foodDays = days.map((d) => dayFood(state, d).k).filter((k) => k > 0);
+  const loggedDays = days.filter((d) => dayFood(state, d).k > 0);
+  const foodDays = loggedDays.map((d) => dayFood(state, d).k);
+  const adjust = scaleAdjust(state, today);
   const sleeps = days.map((d) => daySleep(state, d)).filter(isNight).map((s) => s.min);
   const gaming = days.reduce((a, d) => a + dayGaming(state, d).min, 0);
   const cap = t.gaming * n;
@@ -80,7 +83,7 @@ export function summaryTiles(state, today, range) {
   const stress = days.map((d) => state.checkins[d]?.['Work stress']).filter(Boolean);
   return [
     { l: 'Active time', v: fmtDur(cur.active), s: [top || 'Nothing logged yet', delta(cur.active, prev.active)].filter(Boolean).join(' · ') },
-    { l: 'Avg calories', v: foodDays.length ? fmtInt(avg(foodDays)) : '–', s: `Target ${fmtInt(t.kcal)}` },
+    { l: 'Avg calories', v: foodDays.length ? fmtInt(avg(foodDays)) : '–', s: `Target about ${fmtInt(avg((loggedDays.length ? loggedDays : [today]).map((d) => foodTarget(state, d, dayEnergy(state, d, adjust)))))}` },
     { l: 'Avg sleep', v: sleeps.length ? fmtDur(avg(sleeps)) : '–', s: [`Goal ${fmtDur(t.sleep)}`, naps ? `${naps} nap${naps > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · '), warn: sleeps.length > 0 && avg(sleeps) < t.sleep - 30 },
     { l: 'Avg bedtime', v: cur.bed ? fmtClock(fromMin(Math.round(cur.bed))) : '–', s: cur.bed && prev.bed ? (Math.abs(cur.bed - prev.bed) < 10 ? 'Same as before' : `${fmtDur(Math.abs(cur.bed - prev.bed))} ${cur.bed > prev.bed ? 'later' : 'earlier'} than before`) : 'From your logged nights', warn: cur.bed && prev.bed && cur.bed - prev.bed >= 30 },
     { l: 'Gaming', v: fmtDur(gaming), s: gaming > cap ? `Over ${fmtDur(cap)} cap` : `Under ${fmtDur(cap)} cap`, warn: gaming > cap },
@@ -88,6 +91,64 @@ export function summaryTiles(state, today, range) {
     { l: 'Avg mood', v: moods.length ? `${avg(moods).toFixed(1)} / 5` : '–', s: stress.length ? `Work stress ${avg(stress).toFixed(1)} / 5` : 'From your check-ins', warn: moods.length > 0 && avg(moods) < 2.5 },
     { l: 'Weight', v: `${wNow} kg`, s: wDiff === null || !sorted.length ? 'Log weight in Goals' : wDiff === 0 ? 'No change' : `${wDiff > 0 ? '+' : '−'}${Math.abs(wDiff)} kg this ${range === 'Week' ? 'week' : 'month'}` },
   ].map((x) => ({ ...x, s: x.s.replace(/before/g, range === 'Week' ? 'last week' : 'the 4 weeks before') }));
+}
+
+/**
+ * Deficit analysis for Insights. Averages use full days only (all main meals logged) and leave out
+ * today, which is still going. Comparisons look at the last 28 days, since a week is too few days to split.
+ */
+export function balanceInsights(state, today, range) {
+  const n = range === 'Week' ? 7 : 28;
+  const adjust = scaleAdjust(state, today);
+  const energy = (d) => dayEnergy(state, d, adjust);
+  const fullOf = (list) => list.filter((e) => e.full && e.date < today);
+  const month = lastNDays(today, 28).map(energy);
+  const period = month.slice(-n);
+  const full = fullOf(period);
+  const prev = fullOf(lastNDays(addDays(today, -n), n).map(energy));
+  const mean = (list, k) => (list.length ? Math.round(avg(list.map((e) => e[k]))) : null);
+
+  const point = (label, list) => ({ label, burned: mean(list, 'burned'), eaten: mean(list, 'eaten'), full: list.length > 0 && list.every((e) => e.full) });
+  const points = range === 'Week'
+    ? period.map((e) => point(weekdayShort(e.date), e.logged ? [e] : []))
+    : [3, 2, 1, 0].map((w) => point(w ? `${w}w ago` : 'This wk', fullOf(month.slice(21 - w * 7, 28 - w * 7))));
+
+  // Split the full days of the last 28 two ways. Each side needs 2 days to be worth comparing.
+  const all = fullOf(month);
+  const split = (a, b, test) => {
+    const [yes, no] = [all.filter(test), all.filter((e) => !test(e))];
+    return yes.length >= 2 && no.length >= 2 ? [{ l: a, n: yes.length, v: mean(yes, 'deficit') }, { l: b, n: no.length, v: mean(no, 'deficit') }] : null;
+  };
+  const compare = [
+    split('Workout days', 'Rest days', (e) => dayActivity(state, e.date).min >= 20),
+    split('Weekdays', 'Weekends', (e) => weekdayIndex(e.date) < 5),
+  ].filter(Boolean);
+
+  // Which foods bring most of the calories in this period.
+  const byFood = {};
+  let total = 0;
+  period.forEach((e) => dayFood(state, e.date).items.forEach((f) => {
+    const k = f.k * (f.qty ?? 1);
+    total += k;
+    byFood[f.n] = byFood[f.n] || { n: f.n, k: 0, times: 0 };
+    byFood[f.n].k += k;
+    byFood[f.n].times += 1;
+  }));
+  const foods = Object.values(byFood).sort((a, b) => b.k - a.k).slice(0, 4).map((f) => ({ ...f, share: Math.round((f.k / total) * 100) }));
+
+  // What the deficit should have done to your weight, next to what the scale did.
+  const sum = full.reduce((a, e) => a + e.deficit, 0);
+  const inPeriod = sortedWeights(state, today).filter((w) => w.date >= period[0].date);
+  const scale = inPeriod.length >= 2 ? Math.round((inPeriod[inPeriod.length - 1].kg - inPeriod[0].kg) * 10) / 10 : null;
+
+  const deficit = mean(full, 'deficit');
+  return {
+    points, compare, foods, deficit, sum, scale,
+    days: full.length,
+    inDeficit: full.filter((e) => e.deficit > 0).length,
+    change: prev.length >= 3 && full.length ? deficit - mean(prev, 'deficit') : null,
+    fatKg: Math.round((sum / KCAL_PER_KG) * 100) / 100,
+  };
 }
 
 /** Plain-language patterns. Each needs a minimum amount of data before it shows. */
@@ -169,6 +230,17 @@ export function patterns(state, today) {
   if (prot.length >= 3) {
     const a = Math.round(avg(prot));
     if (a < t.protein * 0.8) out.push({ tone: 'warn', t: `You average ${a} g protein a day, short of your ${t.protein} g goal. Add eggs, paneer, dal or chicken.` });
+  }
+
+  // Eating after short sleep.
+  const eatenBy = (short) => days.slice(0, -1).filter((d) => {
+    const s = daySleep(state, d);
+    return isNight(s) && s.min < t.sleep - 60 === short && isFullDay(state, d);
+  }).map((d) => dayFood(state, d).k);
+  const [tiredEat, restedEat] = [eatenBy(true), eatenBy(false)];
+  if (tiredEat.length >= 3 && restedEat.length >= 3) {
+    const diff = Math.round(avg(tiredEat) - avg(restedEat));
+    if (diff >= 150) out.push({ tone: 'warn', t: `After short sleep you eat about ${fmtInt(diff)} kcal more that day. An earlier night helps your deficit too.` });
   }
 
   // Desk breaks.

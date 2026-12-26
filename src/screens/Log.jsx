@@ -5,7 +5,7 @@ import { dateKey, fmtDur, nowTime, spanMin, fromMin, toMin } from '../lib/time.j
 import { DayBar, Scale, useToast } from '../ui.jsx';
 
 const TYPES = ['Activity', 'Food', 'Sleep', 'Gaming', 'Rest', 'Weight'];
-const LINKS = { Food: '#/food', Sleep: '#/sleep', Weight: '#/goals' };
+const LINKS = { Food: '#/food', Sleep: '#/sleep', Weight: '#/weight' };
 const RESTS = ['Full rest day', 'Active recovery (light walk, stretching)', ...NAP_KINDS.map((n) => `${n.kind}, ${n.min} min`)];
 const napOf = (r) => NAP_KINDS.find((n) => r.startsWith(n.kind));
 
