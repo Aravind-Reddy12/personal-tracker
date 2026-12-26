@@ -1,7 +1,7 @@
-// Temporary: lets Aravind see all three looks without editing any data. Nothing here is saved.
+// Temporary: lets Aravind see all four looks without editing any data. Nothing here is saved.
 // To remove it, delete this file and every line that mentions `preview` in App, Today and Goals.
 
-const LOOKS = [['mind', 'High mind'], ['body', 'Low body'], ['both', 'Both']];
+const LOOKS = [['calm', 'Ordinary'], ['mind', 'High mind'], ['body', 'Low body'], ['both', 'Both']];
 
 /** The bar on Today while a preview is on. */
 export function PreviewBar({ preview, setPreview }) {
@@ -12,7 +12,7 @@ export function PreviewBar({ preview, setPreview }) {
         <p className="lbl">Preview only, your scores don't change</p>
         <button type="button" className="link" onClick={() => setPreview(null)}>Done</button>
       </div>
-      <div className="grid3" style={{ gap: 6 }}>
+      <div className="grid4" style={{ gap: 6 }}>
         {LOOKS.map(([v, l]) => <button key={v} type="button" className={`seg${preview === v ? ' on' : ''}`} aria-pressed={preview === v} onClick={() => setPreview(v)}>{l}</button>)}
       </div>
     </div>
@@ -21,5 +21,5 @@ export function PreviewBar({ preview, setPreview }) {
 
 /** The button in Settings that starts a preview and goes to Today, where the bar is. */
 export function PreviewButton({ setPreview }) {
-  return <button type="button" className="btn ghost" onClick={() => { setPreview('mind'); window.location.hash = '#/'; }}>Preview the three looks</button>;
+  return <button type="button" className="btn ghost" onClick={() => { setPreview('mind'); window.location.hash = '#/'; }}>Preview the four looks</button>;
 }
