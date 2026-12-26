@@ -94,7 +94,7 @@ export function StoreProvider({ children }) {
     finishOnboarding: ({ name, heightCm, kg, birth, sex }) => update((s) => ({
       ...s,
       onboarded: true,
-      profile: { ...s.profile, name, heightCm, startKg: kg, birth, sex },
+      profile: { ...s.profile, name, heightCm, startKg: kg, birth, sex, tourOffer: true, firstDay: dateKey() },
       weights: [...s.weights.filter((w) => w.date !== dateKey()), { date: dateKey(), kg }],
     })),
     setWeight: (kg, date = dayRef.current) => update((s) => ({ ...s, weights: [...s.weights.filter((w) => w.date !== date), { date, kg: Math.round(kg * 10) / 10 }] })),

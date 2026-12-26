@@ -15,6 +15,8 @@ const P = {
   flame: <path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 1.5-2 .5-6 2-9.5z" />,
   target: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.5" /></>,
   bag: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></>,
+  compass: <><circle cx="12" cy="12" r="9" /><path d="M15.5 8.5l-2 5-5 2 2-5z" /></>,
+  check: <path d="M5 12l5 5L20 7" />,
   chev: <path d="M9 5l7 7-7 7" />,
   back: <path d="M15 5l-7 7 7 7" />,
   search: <><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></>,
@@ -154,7 +156,7 @@ export function Nav({ route }) {
       <div className="fade" aria-hidden="true" />
       <nav className="nav" aria-label="Main">
         {TABS.map(([r, label, icon]) => (
-          <a key={r} href={`#/${r === 'today' ? '' : r}`} className={`${route === r ? 'on' : ''}${label ? '' : ' plus'}`} aria-label={label ? undefined : 'Quick log'} aria-current={route === r ? 'page' : undefined}>
+          <a key={r} data-tab={r} href={`#/${r === 'today' ? '' : r}`} className={`${route === r ? 'on' : ''}${label ? '' : ' plus'}`} aria-label={label ? undefined : 'Quick log'} aria-current={route === r ? 'page' : undefined}>
             <Icon name={icon} size={label ? 22 : 26} width={label ? 2 : 2.4} />
             {label}
           </a>

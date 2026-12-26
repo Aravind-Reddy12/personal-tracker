@@ -252,3 +252,20 @@ html.looked, .looked body { background: var(--skyTop); }
 @keyframes sky-gem { 0%, 100% { transform: scale(.35); opacity: .3; } 50% { transform: scale(1); opacity: 1; } }
 @keyframes sky-ripples { from { transform: scaleX(.55); opacity: .35; } to { transform: scaleX(1.15); opacity: .9; } }
 @media (prefers-reduced-motion: reduce) { .sky, .sky-layer { animation: none; } }
+
+/* App tour */
+.lt { --ring: #FFFFFF; }
+.dk { --ring: var(--br); }
+.tour { position: fixed; inset: 0; z-index: 50; touch-action: none; }
+.tour-dim { position: absolute; inset: 0; display: block; }
+.tour-dim path { fill: rgba(6,12,10,.66); }
+.tour-dim rect { fill: none; stroke: var(--ring); stroke-width: 2.5; }
+.tour-card { position: absolute; left: 50%; transform: translateX(-50%); width: min(440px, calc(100% - 40px)); background: var(--card); color: var(--ink); border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 0 0 1px var(--line), 0 14px 36px rgba(0,0,0,.35); outline: none; }
+.tour-arrow { position: absolute; width: 16px; height: 16px; border-radius: 3px; background: var(--card); transform: rotate(45deg); }
+.tour-dot { width: 7px; height: 7px; border-radius: 4px; background: var(--bd); }
+.tour-dot.on { width: 20px; background: var(--br); }
+.txt-btn { min-height: 44px; padding: 0 10px; background: none; border: 0; color: var(--mut); font-weight: 700; font-size: 14px; cursor: pointer; }
+.todo { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.todo-tick { width: 26px; height: 26px; border-radius: 13px; border: 2px solid var(--bd); display: flex; align-items: center; justify-content: center; flex: none; color: transparent; }
+.todo.done .todo-tick { background: var(--acc); border-color: var(--acc); color: var(--onacc); }
+.todo.done .todo-title { color: var(--mut); text-decoration: line-through; }
