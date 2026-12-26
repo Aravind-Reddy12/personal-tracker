@@ -29,6 +29,11 @@ export function activityLoad(a) {
 
 export const HARD_DAY_LOAD = 45;
 
+/** Mind at or above this gets the high mind look (chosen by Aravind). */
+export const MIND_HIGH = 85;
+/** Body below this gets the low body look. The Body ring turns orange at the same score. */
+export const BODY_LOW = 60;
+
 export const DEFAULT_TARGETS = { kcal: 2200, protein: 110, carbs: 260, fat: 70, sleep: 450, gaming: 120, water: 10 };
 
 export function targets(state) {
@@ -266,7 +271,7 @@ export function bedtimeTarget(state, date) {
   return streak !== null && streak < bedMin(goal) ? fromMin(streak) : goal;
 }
 
-/** The rest nudge on Today and Sleep: { tone: 'warn' | 'good' | 'info', title, text }. */
+/** The rest nudge on Today and Sleep: { tone: 'warn' | 'good' | 'info' | 'look', title, text }. */
 export function advice(state, date) {
   const t = targets(state);
   const body = bodyScore(state, date);
@@ -283,6 +288,9 @@ export function advice(state, date) {
     if (shortSleep) why.push(`only ${fmtDur(s.min)} sleep`);
     else if (ci.Soreness >= 4) why.push('high soreness');
     return { tone: 'warn', title: 'Rest day recommended tomorrow', text: `${why.join(' and ')}. Light walk only, lights out by ${bedTxt}.` };
+  }
+  if (mind >= MIND_HIGH && body < BODY_LOW) {
+    return { tone: 'look', title: 'Sharp mind, tired body', text: `Do your hard thinking today. Keep movement to a light walk and get to bed by ${bedTxt}.` };
   }
   if (body < 45) {
     return { tone: 'warn', title: 'Take it easy today', text: `Your body score is low. Skip hard training, stretch, and get to bed by ${bedTxt}.` };

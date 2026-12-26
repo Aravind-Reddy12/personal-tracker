@@ -77,7 +77,7 @@ export default function Streaks() {
   const isNew = list.every((s) => s.best <= 1);
   return (
     <div className="page">
-      <Header back eyebrow={fmtLongDate(today)} title="Streaks" right={<a href="#/streak-settings" className="icon-btn" aria-label="Adjust streaks"><Icon name="pen" size={20} color="var(--acc)" /></a>} />
+      <Header back eyebrow={fmtLongDate(today)} title="Streaks" right={<a href="#/streak-settings" className="icon-btn" aria-label="Adjust streaks"><Icon name="pen" size={20} color="var(--br)" /></a>} />
       {isNew && list.length > 0 && <Note tone="good" icon="flame" title="Your streaks have started" text="Nothing to set up. Just log your day, and change the targets later if you want." />}
       {list.map((s) => <StreakCard key={s.id} s={s} today={today} />)}
       {!list.length && <div className="card"><p className="empty">All streaks are off. Tap the pencil to turn some on.</p></div>}

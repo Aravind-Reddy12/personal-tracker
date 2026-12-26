@@ -70,7 +70,7 @@ export function Scale({ label, value, onPick, labelWidth = 74 }) {
 export function Note({ tone = 'warn', title, text, icon = 'moon' }) {
   return (
     <div className={`note ${tone}`}>
-      <Icon name={icon} size={20} color={tone === 'warn' ? 'var(--warnInk)' : 'var(--accInk)'} style={{ marginTop: 1 }} />
+      <Icon name={icon} size={20} color={tone === 'warn' ? 'var(--warnInk)' : tone === 'look' ? 'var(--brInk)' : 'var(--accInk)'} style={{ marginTop: 1 }} />
       <div><p className="t">{title}</p>{text && <p className="d">{text}</p>}</div>
     </div>
   );
