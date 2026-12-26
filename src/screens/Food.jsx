@@ -1,9 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
 import { uid, useStore } from '../lib/store.jsx';
 import { dayFood, targets } from '../lib/calc.js';
-import { FOODS, searchFoods } from '../lib/foods.js';
+import { FOODS, SNACK_PICKS, foodKey, searchFoods } from '../lib/foods.js';
 import { addDays, fmtInt, nowTime, toMin, weekdayShort } from '../lib/time.js';
-import { Bar, DayBar, Header, Icon, Sheet, useToast } from '../ui.jsx';
+import { Bar, DayBar, Header, Icon, Sheet, Toggle, useToast } from '../ui.jsx';
 
 const MEALS = ['Breakfast', 'Lunch', 'Snacks', 'Dinner'];
 // When a meal is logged later (or on a past day), it is timed at its usual hour, so the day's log stays in order.
@@ -19,7 +19,7 @@ function mealForNow() {
 
 const macrosMissing = (f) => !f.p && !f.c && !f.f;
 const kcalOf = (list) => list.reduce((a, f) => a + f.k * (f.qty ?? 1), 0);
-const blank = (n = '') => ({ n, portion: '1 serving', k: '', p: '', c: '', f: '' });
+const blank = (n = '') => ({ n, portion: '1 serving', k: '', p: '', c: '', f: '', keep: true });
 
 export default function Food() {
   const { state, today, isPast, addFood, addFoods, removeFood, setFoodQty, addCustomFood, updateCustomFood, removeCustomFood } = useStore();
@@ -27,32 +27,37 @@ export default function Food() {
   const searchRef = useRef(null);
   const [q, setQ] = useState('');
   const [meal, setMeal] = useState(() => (isPast ? 'Lunch' : mealForNow()));
-  const [custom, setCustom] = useState(null); // { ...food fields, was?: old name when editing }
+  const [custom, setCustom] = useState(null); // { ...food fields, was?: old name when editing, keep: save to the food list }
   const [mine, setMine] = useState(false);
   const t = targets(state);
   const day = dayFood(state, today);
-  const results = searchFoods(q, state.customFoods).slice(0, 10);
+  const results = searchFoods(q, state.customFoods).slice(0, 15);
   const over = day.k > t.kcal;
   const mealItems = (m) => day.items.filter((f) => f.meal === m);
 
   // Freshest values for a food: your edited version, then the built-in list, then what was logged.
-  const lookup = (f) => state.customFoods.find((x) => x.n === f.n) || FOODS.find((x) => x.n === f.n) || f;
+  const lookup = (f) => state.customFoods.find((x) => foodKey(x.n) === foodKey(f.n)) || FOODS.find((x) => foodKey(x.n) === foodKey(f.n)) || f;
 
   // What you usually eat at this meal (last 30 days), most frequent first.
   const usual = useMemo(() => {
     const from = addDays(today, -30);
     const counts = new Map();
     state.foods.filter((f) => f.date >= from && f.date <= today).forEach((f) => {
-      const c = counts.get(f.n) || { f, n: 0, atMeal: 0, last: '' };
+      const c = counts.get(foodKey(f.n)) || { f, n: 0, atMeal: 0, last: '' };
       c.n += 1;
       if (f.meal === meal) c.atMeal += 1;
       if (f.date >= c.last) { c.last = f.date; c.f = f; }
-      counts.set(f.n, c);
+      counts.set(foodKey(f.n), c);
     });
-    return [...counts.values()]
+    const ranked = [...counts.values()]
       .sort((a, b) => b.atMeal - a.atMeal || b.n - a.n || b.last.localeCompare(a.last))
       .slice(0, 6)
       .map((c) => ({ ...lookup(c.f), atMeal: c.atMeal }));
+    if (meal !== 'Snacks') return ranked;
+    // Lunch and dinner dishes are no help under Snacks: fill up with tea and biscuits instead.
+    const had = ranked.filter((f) => f.atMeal);
+    const picks = SNACK_PICKS.filter((n) => !had.some((f) => foodKey(f.n) === foodKey(n))).map((n) => ({ ...lookup({ n }), atMeal: 0 }));
+    return [...had, ...picks].slice(0, 6);
   }, [state.foods, state.customFoods, meal, today]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The last earlier day with something logged at this meal, to repeat it in one tap.
@@ -68,7 +73,7 @@ export default function Food() {
   const timeFor = (m) => (!isPast && mealForNow() === m ? nowTime() : MEAL_TIME[m]);
 
   function add(f, m = meal) {
-    const { id: _i, date: _d, time: _t, qty: _q, meal: _m, custom: _c, ...food } = f;
+    const { id: _i, date: _d, time: _t, qty: _q, meal: _m, custom: _c, atMeal: _a, ...food } = f;
     const id = uid();
     addFood({ ...food, id, meal: m, time: timeFor(m) });
     toast({ title: `Added to ${m.toLowerCase()}`, text: `${f.n}, ${f.k} kcal`, icon: 'food', key: 'food', action: { label: 'Undo', run: () => removeFood(id) } });
@@ -90,7 +95,7 @@ export default function Food() {
       updateCustomFood(custom.was, f);
       toast({ title: 'Food updated', text: 'New values apply from now on', icon: 'food' });
     } else {
-      addCustomFood(f);
+      if (custom.keep) addCustomFood(f);
       add(f);
       setQ('');
     }
@@ -151,7 +156,7 @@ export default function Food() {
           </button>
         )}
 
-        {!q && usual.length > 0 && <p className="lbl sm">{usual[0].atMeal ? `Your usual ${meal.toLowerCase()}` : 'Your frequent foods'}</p>}
+        {!q && usual.length > 0 && <p className="lbl sm">{usual[0].atMeal ? `Your usual ${meal.toLowerCase()}` : meal === 'Snacks' ? 'Common snacks' : 'Your frequent foods'}</p>}
         {showList.map((f) => (
           <div key={f.n + (f.custom ? 'c' : '')} className="row" style={{ padding: '2px 0' }}>
             <button type="button" onClick={() => add(f)} style={{ flex: 1, minWidth: 0, textAlign: 'left', background: 'none', border: 0, padding: '4px 0', color: 'inherit', cursor: 'pointer' }}>
@@ -222,8 +227,17 @@ export default function Food() {
           {!!custom.k && (+custom.p || 0) + (+custom.c || 0) + (+custom.f || 0) > 0 && (
             <p className="sub">Macros add up to about {Math.round((+custom.p || 0) * 4 + (+custom.c || 0) * 4 + (+custom.f || 0) * 9)} kcal.</p>
           )}
+          {custom.was === undefined && (
+            <div className="row" style={{ gap: 10 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <p style={{ fontSize: 14, fontWeight: 600 }}>Add to my food list</p>
+                <p className="sub" style={{ marginTop: 1 }}>{custom.keep ? 'Shows up in search next time' : 'Only logs it for this meal'}</p>
+              </div>
+              <Toggle label="Add to my food list" on={custom.keep} onChange={(keep) => setCustom({ ...custom, keep })} />
+            </div>
+          )}
           <button type="button" className="btn block" disabled={!custom.n.trim() || !custom.k} onClick={saveCustom}>
-            {custom.was !== undefined ? 'Save changes' : `Save and add to ${meal.toLowerCase()}`}
+            {custom.was !== undefined ? 'Save changes' : `${custom.keep ? 'Save and add' : 'Add'} to ${meal.toLowerCase()}`}
           </button>
         </Sheet>
       )}

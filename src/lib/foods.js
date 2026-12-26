@@ -9,6 +9,7 @@ export const FOODS = [
   { n: 'Masala dosa', portion: '1 dosa', k: 390, p: 8, c: 55, f: 15 },
   { n: 'Rava dosa', portion: '1 dosa', k: 220, p: 4, c: 30, f: 9 },
   { n: 'Onion uttapam', portion: '1 uttapam', k: 250, p: 6, c: 38, f: 8 },
+  { n: 'Onion dosa + vada', portion: '1 dosa + 1 vada', k: 550, p: 12, c: 60, f: 25 },
   { n: 'Pesarattu', portion: '1 pesarattu', k: 210, p: 10, c: 28, f: 6 },
   { n: 'Medu vada', portion: '2 vadas', k: 290, p: 9, c: 26, f: 17 },
   { n: 'Upma', portion: '1 bowl (200 g)', k: 250, p: 6, c: 38, f: 8 },
@@ -45,6 +46,10 @@ export const FOODS = [
   { n: 'Bisi bele bath', portion: '1 bowl (250 g)', k: 340, p: 10, c: 52, f: 10 },
   { n: 'Sambar rice', portion: '1 plate (300 g)', k: 360, p: 10, c: 62, f: 7 },
   { n: 'Rasam rice', portion: '1 plate (300 g)', k: 280, p: 6, c: 55, f: 3 },
+  { n: 'Rice + dal', portion: '1 plate (1½ cups rice + 1 bowl dal)', k: 460, p: 14, c: 90, f: 5 },
+  { n: 'Rice + curry', portion: '1 plate (rice + small bowl veg curry)', k: 400, p: 12, c: 65, f: 10 },
+  { n: 'Rice + egg bhurji', portion: '1 plate (rice + 2 eggs)', k: 550, p: 20, c: 72, f: 16 },
+  { n: 'Soya rice', portion: '1 plate (300 g)', k: 555, p: 23, c: 88, f: 11 },
 
   // Breads
   { n: 'Roti / chapati', portion: '1 roti', k: 100, p: 3, c: 18, f: 2 },
@@ -108,12 +113,28 @@ export const FOODS = [
   { n: 'Chicken momos (steamed)', portion: '6 pieces', k: 300, p: 16, c: 36, f: 9 },
   { n: 'Veg hakka noodles', portion: '1 plate', k: 400, p: 8, c: 60, f: 14 },
   { n: 'Maggi noodles', portion: '1 packet (70 g)', k: 310, p: 7, c: 43, f: 12 },
+  { n: 'Paneer maggi', portion: '1 packet + paneer', k: 530, p: 18, c: 57, f: 25 },
+  { n: 'Pizza', portion: '1 small pizza (4 slices)', k: 800, p: 36, c: 96, f: 32 },
+  { n: 'Chicken sandwich (Subway)', portion: '1 large sub', k: 565, p: 41, c: 71, f: 13 },
   { n: 'Roasted chana', portion: '30 g', k: 110, p: 6, c: 18, f: 2 },
   { n: 'Sprouts chaat', portion: '1 bowl', k: 150, p: 9, c: 24, f: 2 },
   { n: 'Murukku', portion: '3 small pieces (30 g)', k: 160, p: 2, c: 17, f: 9 },
   { n: 'Mixture / namkeen', portion: '30 g', k: 160, p: 4, c: 14, f: 10 },
   { n: 'Peanuts, roasted', portion: '30 g', k: 170, p: 7, c: 5, f: 14 },
   { n: 'Almonds', portion: '10 almonds', k: 70, p: 2.5, c: 2.5, f: 6 },
+  // Biscuits: pack values per 100 g, averaged across brands and scaled to the portion
+  { n: 'Biscuits (any kind, average)', portion: '4 biscuits (30 g)', k: 145, p: 2, c: 21, f: 6 },
+  { n: 'Glucose biscuits (Parle-G)', portion: '4 biscuits (20 g)', k: 90, p: 1.3, c: 15, f: 2.7 },
+  { n: 'Butter / cashew biscuits (Good Day)', portion: '2 biscuits (17 g)', k: 85, p: 1.1, c: 11.5, f: 4 },
+  { n: 'Salted biscuits (Monaco, KrackJack)', portion: '5 biscuits (15 g)', k: 75, p: 1, c: 10, f: 3 },
+  { n: 'Milk biscuits (Milk Bikis)', portion: '4 biscuits (28 g)', k: 130, p: 2.2, c: 20, f: 4.2 },
+  { n: 'Digestive biscuits', portion: '2 biscuits (20 g)', k: 95, p: 1.5, c: 13, f: 4 },
+  { n: 'Bourbon biscuits', portion: '2 biscuits (25 g)', k: 120, p: 1.3, c: 18, f: 5 },
+  { n: 'Cream biscuits (Oreo, Jim Jam)', portion: '2 biscuits (22 g)', k: 105, p: 1.2, c: 16, f: 4.3 },
+  { n: 'Choco chip biscuits (Hide & Seek)', portion: '3 biscuits (24 g)', k: 115, p: 1.4, c: 17, f: 4.6 },
+  { n: 'Choco filled biscuits (Dark Fantasy)', portion: '2 biscuits (25 g)', k: 125, p: 1.5, c: 16, f: 6 },
+  { n: 'Osmania biscuits', portion: '2 biscuits (30 g)', k: 150, p: 2, c: 18, f: 8 },
+  { n: 'Rusk', portion: '2 rusks (25 g)', k: 105, p: 2.5, c: 18, f: 2.5 },
   { n: 'Marie biscuits', portion: '4 biscuits', k: 120, p: 2, c: 20, f: 3 },
   { n: 'Potato chips', portion: '1 small packet (30 g)', k: 160, p: 2, c: 15, f: 10 },
 
@@ -122,6 +143,8 @@ export const FOODS = [
   { n: 'Raita', portion: '1 bowl', k: 70, p: 3, c: 6, f: 4 },
   { n: 'Paneer, raw', portion: '100 g', k: 265, p: 18, c: 3, f: 20 },
   { n: 'Milk (toned)', portion: '1 glass (250 ml)', k: 150, p: 8, c: 12, f: 7.5 },
+  { n: 'Tea with milk (normal tea)', portion: '1 cup (with sugar)', k: 90, p: 3, c: 12, f: 3 },
+  { n: 'Ginger tea (adrak chai)', portion: '1 cup (with sugar)', k: 90, p: 3, c: 12, f: 3 },
   { n: 'Masala chai', portion: '1 cup (with sugar)', k: 90, p: 3, c: 12, f: 3 },
   { n: 'Filter coffee', portion: '1 cup (with sugar)', k: 100, p: 3, c: 13, f: 4 },
   { n: 'Black coffee', portion: '1 cup', k: 5, p: 0.3, c: 0, f: 0 },
@@ -133,6 +156,7 @@ export const FOODS = [
   { n: 'Coconut water', portion: '1 glass', k: 45, p: 0.5, c: 9, f: 0.5 },
   { n: 'Fruit juice', portion: '1 glass (250 ml)', k: 120, p: 1, c: 28, f: 0 },
   { n: 'Soft drink', portion: '1 can (330 ml)', k: 140, p: 0, c: 35, f: 0 },
+  { n: 'Milk protein drink', portion: '1 scoop in milk', k: 275, p: 33, c: 15, f: 9 },
   { n: 'Whey protein', portion: '1 scoop in water', k: 120, p: 24, c: 3, f: 1.5 },
   { n: 'Beer', portion: '1 pint (500 ml)', k: 215, p: 2, c: 18, f: 0 },
 
@@ -151,12 +175,22 @@ export const FOODS = [
   { n: 'Rasgulla', portion: '2 pieces', k: 240, p: 4, c: 50, f: 2 },
   { n: 'Jalebi', portion: '2 pieces (50 g)', k: 200, p: 1, c: 30, f: 8 },
   { n: 'Kheer / payasam', portion: '1 bowl', k: 250, p: 6, c: 36, f: 9 },
+  { n: 'Semiya dessert', portion: '1 bowl', k: 270, p: 5, c: 43, f: 9 },
   { n: 'Laddu (besan)', portion: '1 laddu', k: 180, p: 3, c: 20, f: 10 },
   { n: 'Mysore pak', portion: '1 piece', k: 200, p: 2, c: 16, f: 14 },
   { n: 'Halwa (gajar/sooji)', portion: '1 bowl (100 g)', k: 300, p: 4, c: 40, f: 14 },
   { n: 'Ice cream', portion: '1 scoop', k: 140, p: 2.5, c: 17, f: 7 },
   { n: 'Dark chocolate', portion: '2 squares (20 g)', k: 110, p: 1.5, c: 9, f: 8 },
 ];
+
+// Offered under Snacks until you have enough snacks of your own logged there.
+export const SNACK_PICKS = [
+  'Tea with milk (normal tea)', 'Ginger tea (adrak chai)', 'Biscuits (any kind, average)',
+  'Glucose biscuits (Parle-G)', 'Butter / cashew biscuits (Good Day)', 'Salted biscuits (Monaco, KrackJack)',
+];
+
+/** The same food typed slightly differently ("Rice+ curry", "rice + curry") has the same key. */
+export const foodKey = (name) => name.toLowerCase().replace(/[\s+()/,.-]+/g, ' ').trim();
 
 /** Edit distance, capped: good enough to forgive one or two typos (biriyani, chapathi). */
 function near(a, b, max) {
@@ -178,7 +212,9 @@ function near(a, b, max) {
 const tokens = (name) => name.split(/[\s/(),+-]+/).filter(Boolean);
 
 export function searchFoods(query, custom = []) {
-  const all = [...custom, ...FOODS];
+  // Your own version of a food replaces the built-in one, so it never shows twice.
+  const own = new Set(custom.map((f) => foodKey(f.n)));
+  const all = [...custom, ...FOODS.filter((f) => !own.has(foodKey(f.n)))];
   const q = query.trim().toLowerCase();
   if (!q) return [];
   const words = q.split(/\s+/);
