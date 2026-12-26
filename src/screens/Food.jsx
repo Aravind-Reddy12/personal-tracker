@@ -1,7 +1,7 @@
+import { foodTarget } from '../lib/energy.js';
 import { useMemo, useRef, useState } from 'react';
 import { uid, useStore } from '../lib/store.jsx';
 import { dayFood, targets } from '../lib/calc.js';
-import { foodTarget } from '../lib/energy.js';
 import { FOODS, searchFoods } from '../lib/foods.js';
 import { addDays, fmtInt, nowTime, toMin, weekdayShort } from '../lib/time.js';
 import { Bar, DayBar, Header, Icon, Sheet, useToast } from '../ui.jsx';
