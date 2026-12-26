@@ -4,6 +4,7 @@ import {
   DAY_MODES, MODE_LABEL, advice, weekMode, bodyLabel, bodyScore, dayActivity, dayFood, dayGaming, dayNaps, daySleep, isWorkMode, mindLabel, mindScore, targets, workDay,
 } from '../lib/calc.js';
 import { dayEnergy, fmtDay, foodTarget, goalProgress, noPlanReason, projection, weighInDue } from '../lib/energy.js';
+import { dayLook, lookLine } from '../lib/looks.js';
 import { fmtClock, fmtDur, fmtInt, fmtLongDate, fromMin, greeting, nowTime, toMin } from '../lib/time.js';
 import { StreaksCard } from './Streaks.jsx';
 import { DayBar, Icon, LinkRow, Ring, Note } from '../ui.jsx';
@@ -87,6 +88,7 @@ export default function Today({ theme, flipTheme }) {
   const t = targets(state);
   const body = bodyScore(state, today);
   const mind = mindScore(state, today);
+  const line = lookLine(dayLook(state, today), body, mind);
   const tip = advice(state, today);
   const food = dayFood(state, today);
   const act = dayActivity(state, today);
@@ -115,16 +117,17 @@ export default function Today({ theme, flipTheme }) {
 
   return (
     <div className="page">
-      <div className="row" style={{ justifyContent: 'space-between' }}>
+      <div className="row today-head" style={{ justifyContent: 'space-between' }}>
         <div>
           <p className="lbl">{isPast ? 'Looking back' : fmtLongDate(today)}</p>
           <h1 className="big h1">{isPast ? fmtLongDate(today) : `${greeting()}${name ? `, ${name}` : ''}`}</h1>
+          {line && <p className="look-line">{line}</p>}
         </div>
         <div className="row" style={{ gap: 8 }}>
           <button type="button" className="icon-btn" onClick={flipTheme} aria-label={theme === 'dk' ? 'Switch to light mode' : 'Switch to dark mode'}>
             <Icon name={theme === 'dk' ? 'sun' : 'moon'} size={20} />
           </button>
-          <a href="#/goals" className="icon-btn" aria-label="Profile, goals and BMI"><Icon name="user" color="var(--acc)" /></a>
+          <a href="#/goals" className="icon-btn" aria-label="Profile, goals and BMI"><Icon name="user" color="var(--br)" /></a>
         </div>
       </div>
 

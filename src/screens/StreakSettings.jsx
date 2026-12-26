@@ -52,7 +52,7 @@ export default function StreakSettings() {
         {row('bed', 'moon', 'In bed on time', bed.own ? 'The time you set' : bed.at === null ? 'Set from your average after 3 nights' : `Your average, ${bedClock(bed.average)}, rounded up`, (
           <>
             <Stepper text={bed.at === null ? 'Automatic' : `By ${bedClock(bed.at)}`} lessLabel="15 minutes earlier" moreLabel="15 minutes later" less={() => bedStep(-15)} more={() => bedStep(15)} />
-            {bed.own && <button type="button" className="seg" style={{ marginLeft: 52, height: 44, color: 'var(--accInk)' }} onClick={() => save({ bedAt: null })}>Go back to my average</button>}
+            {bed.own && <button type="button" className="seg" style={{ marginLeft: 52, height: 44, color: 'var(--brInk)' }} onClick={() => save({ bedAt: null })}>Go back to my average</button>}
           </>
         ))}
         {row('log', 'pen', 'Logging', 'Anything logged that day')}

@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
 import { demoState, useStore } from '../lib/store.jsx';
-import { ACTIVITIES, bmi, bmiBand, latestWeight, targets } from '../lib/calc.js';
+import { ACTIVITIES, BODY_LOW, MIND_HIGH, bmi, bmiBand, latestWeight, targets } from '../lib/calc.js';
 import { ageOn } from '../lib/energy.js';
 import { GOAL_KINDS, goalProgress, goalTitle } from '../lib/insights.js';
 import { addDays, fmtDur, parseKey } from '../lib/time.js';
-import { Bar, Icon, LinkRow, Sheet, useToast } from '../ui.jsx';
+import { Bar, Icon, LinkRow, Sheet, Toggle, useToast } from '../ui.jsx';
 
 const DEFAULTS = { weight: 68, activity: 3, sleep: 450, gaming: 120, protein: 110, kcal: 2200 };
 
@@ -94,7 +94,7 @@ export default function Goals({ setThemePref }) {
       <div className="row">
         <a href="#/" className="icon-btn" aria-label="Back to Today"><Icon name="back" /></a>
         <div><p className="lbl">Profile</p><h1 className="big h1" style={{ marginTop: 2 }}>Goals &amp; BMI</h1></div>
-        <a href="#/work" className="icon-btn" aria-label="Work settings" style={{ marginLeft: 'auto' }}><Icon name="bag" color="var(--acc)" /></a>
+        <a href="#/work" className="icon-btn" aria-label="Work settings" style={{ marginLeft: 'auto' }}><Icon name="bag" color="var(--br)" /></a>
       </div>
 
       <div className="card stack">
@@ -154,6 +154,10 @@ export default function Goals({ setThemePref }) {
               <button key={v} type="button" className={`seg${state.profile.theme === v ? ' on' : ''}`} aria-pressed={state.profile.theme === v} onClick={() => setThemePref(v)}>{l}</button>
             ))}
           </div>
+        </div>
+        <div className="row" style={{ justifyContent: 'space-between' }}>
+          <div><p style={{ fontSize: 14, fontWeight: 600 }}>Looks that follow your scores</p><p className="sub">The app changes when Mind is {MIND_HIGH} or more, or Body is under {BODY_LOW}.</p></div>
+          <Toggle label="Looks that follow your scores" on={state.profile.looks !== false} onChange={(v) => setProfile({ looks: v })} />
         </div>
         <div className="grid2">
           <label className="field">Carbs target (g)<input inputMode="numeric" value={t.carbs} onChange={(e) => setProfile({ targets: { ...state.profile.targets, carbs: parseInt(e.target.value, 10) || 0 } })} /></label>
