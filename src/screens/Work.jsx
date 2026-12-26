@@ -49,13 +49,13 @@ export default function Work() {
 
       <div className="card stack">
         <div className="between"><p className="lbl">Today at work</p><span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accInk)' }}>{MODE_LABEL[day.mode]}</span></div>
-        <div className="grid3" style={{ gap: 6 }}>
+        <div className="grid4" style={{ gap: 6 }}>
           {DAY_MODES.map((m) => (
             <button key={m} type="button" className={`seg${day.mode === m ? ' on' : ''}`} aria-pressed={day.mode === m} onClick={() => pickToday(m)}>{m === 'WFH' ? 'WFH' : m}</button>
           ))}
         </div>
         {!working ? (
-          <p className="sub">{day.mode === 'Leave' ? 'Enjoy the day off. No desk nudges today, and it won\'t count as a work day in your insights.' : 'Not a work day. No desk nudges today.'}{usual !== day.mode && isWorkMode(usual) ? ` Tap ${usual} to switch back.` : ''}</p>
+          <p className="sub">{day.mode === 'Leave' || day.mode === 'Holiday' ? `Enjoy the ${day.mode === 'Holiday' ? 'holiday' : 'day off'}. No desk nudges today, and it won't count as a work day in your insights.` : 'Not a work day. No desk nudges today.'}{usual !== day.mode && isWorkMode(usual) ? ` Tap ${usual} to switch back.` : ''}</p>
         ) : (<>
         <div className="grid3">
           <div><p className="big" style={{ fontSize: 20 }}>{fmtDur(day.sitting)}</p><p className="sub" style={{ marginTop: 2 }}>Sitting (est.)</p></div>
@@ -79,7 +79,7 @@ export default function Work() {
       <div className="card stack" style={{ gap: 10 }}>
         <div className="between"><p className="lbl">Change another day</p><span className="sub">{leaves.length} leave day{leaves.length === 1 ? '' : 's'} in {today.slice(0, 4)}</span></div>
         <label className="field">Date<input type="date" value={leaveDate} onChange={(e) => setLeaveDate(e.target.value)} /></label>
-        <div className="grid3" style={{ gap: 6 }}>
+        <div className="grid4" style={{ gap: 6 }}>
           {DAY_MODES.map((m) => (
             <button key={m} type="button" className={`seg${leaveDate && dateMode === m ? ' on' : ''}`} aria-pressed={dateMode === m} disabled={!leaveDate}
               onClick={() => { const off = dateMode === m || m === weekMode(state, leaveDate); setDayMode(leaveDate, off ? null : m); if (!off) toast({ title: `${fmtLongDate(leaveDate)}: ${MODE_LABEL[m]}`, icon: 'bag' }); }}>{m}</button>
@@ -96,7 +96,7 @@ export default function Work() {
             ))}
           </div>
         )}
-        <p className="sub">Swap a day to office or WFH, or mark leave or a holiday. It only changes that date; your usual week stays the same.</p>
+        <p className="sub">Swap a day to office or WFH, or mark leave or a holiday. Holidays don't use up your leave count. It only changes that date; your usual week stays the same.</p>
       </div>
 
       <div className="card stack" style={{ gap: 10 }}>

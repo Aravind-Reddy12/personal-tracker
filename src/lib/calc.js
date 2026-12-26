@@ -280,21 +280,21 @@ export function fmtBed(hhmm) {
 // ---- work and desk time ----
 export const WORK_MODES = ['Office', 'WFH', 'Off'];
 /** What a single day can be switched to, over the weekly pattern. */
-export const DAY_MODES = ['Office', 'WFH', 'Leave'];
+export const DAY_MODES = ['Office', 'WFH', 'Leave', 'Holiday'];
 
 /** The usual mode for this weekday (from "My work week"). */
 export const weekMode = (state, date) => state.work.week[weekdayIndex(date)] || 'Off';
 
-/** This date's mode: a one-off change (like Leave) wins over the weekly pattern. */
+/** This date's mode: a one-off change (like Leave or Holiday) wins over the weekly pattern. */
 export function workMode(state, date) {
   return state.workDays[date]?.mode || weekMode(state, date);
 }
 
 export const isWorkMode = (mode) => mode === 'Office' || mode === 'WFH';
 
-export const MODE_LABEL = { Office: 'Office day', WFH: 'Work from home', Off: 'Day off', Leave: 'On leave' };
+export const MODE_LABEL = { Office: 'Office day', WFH: 'Work from home', Off: 'Day off', Leave: 'On leave', Holiday: 'Holiday' };
 
-/** Leave days taken in the calendar year of `date`. */
+/** Leave days taken in the calendar year of `date`. Holidays are not leave, so they don't count. */
 export const leaveDays = (state, date) => Object.keys(state.workDays).filter((d) => d.slice(0, 4) === date.slice(0, 4) && state.workDays[d].mode === 'Leave').sort();
 
 /**

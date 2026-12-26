@@ -30,7 +30,7 @@ It works offline after the first load.
 | Sleep & rest | "Going to bed" / "I'm awake" timer or manual times, quality, 7-night chart, sleep debt, training vs rest week |
 | Insights | Week and month score trends, totals and patterns (gaming vs next-day mood, bedtime on workout days, protein, breaks, streak) |
 | Goals & BMI | BMI with trend, weight log, goals (weight, activity per week, sleep, gaming cap, protein, calories), theme, backup |
-| Work & desk time | Office / WFH / Off week, work hours, move breaks, water, estimated sitting time, nudge settings, notifications |
+| Work & desk time | Office / WFH / Off week, leave and holidays for single dates, work hours, move breaks, water, estimated sitting time, nudge settings, notifications |
 
 ## How the scores work
 
