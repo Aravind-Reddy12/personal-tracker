@@ -13,13 +13,16 @@ export default function Log({ query }) {
   const { state, today, isPast, addActivity, addGaming, addNap, addRest, setCheckin, setProfile, setTimer } = useStore();
   const toast = useToast();
   const [type, setType] = useState(TYPES.includes(query.type) ? query.type : 'Activity');
-  const [kind, setKind] = useState('Badminton');
+  // Nothing is picked up front, so Save can't log a session nobody chose.
+  const [kind, setKind] = useState(null);
   const [min, setMin] = useState('60');
   const [start, setStart] = useState(() => fromMin(toMin(nowTime()) - 60));
   const [intensity, setIntensity] = useState('Moderate');
   const [gStart, setGStart] = useState(() => fromMin(toMin(nowTime()) - 60));
   const [gEnd, setGEnd] = useState(nowTime());
-  const [rest, setRest] = useState(RESTS[0]);
+  const [gTouched, setGTouched] = useState(false);
+  const [rest, setRest] = useState(null);
+  const [ciTouched, setCiTouched] = useState(false);
   const [, setNow] = useState(0);
 
   useEffect(() => { if (TYPES.includes(query.type)) setType(query.type); }, [query.type]);
@@ -34,17 +37,27 @@ export default function Log({ query }) {
 
   const kg = latestWeight(state, today);
   const mins = Math.max(0, parseInt(min, 10) || 0);
-  const kcal = burnKcal(kind, mins, intensity, kg);
+  const kcal = kind ? burnKcal(kind, mins, intensity, kg) : 0;
   const ci = state.checkins[today] || {};
   const t = targets(state);
   const gamingToday = dayGaming(state, today).min;
   const more = !!state.profile.showMoreChecks;
   const checks = CHECKS.filter((c) => (!c.work || state.work.toggles.stress) && (more || c.core));
 
-  const canSave = (type === 'Activity' && mins > 0) || (type === 'Gaming' && spanMin(gStart, gEnd) > 0) || type === 'Rest';
+  const timing = !!running && !isPast;
+  // A session the labelled button at the bottom can save.
+  const hasSession = (type === 'Activity' && !!kind && mins > 0) || (type === 'Gaming' && !timing && spanMin(gStart, gEnd) > 0) || (type === 'Rest' && !!rest);
+  // The top Save doesn't say what it saves, so it skips gaming times that are still the prefilled guess.
+  const picked = hasSession && (type !== 'Gaming' || gTouched);
+  // Picked an activity but cleared its duration: wait for one instead of dropping the session.
+  const incomplete = type === 'Activity' && !!kind && !mins;
+  const canSave = picked || (ciTouched && !incomplete);
 
-  function save() {
-    if (type === 'Activity') {
+  function save(session) {
+    if (!session) {
+      // Check-in answers are stored as they are tapped; this only confirms it.
+      toast({ title: 'Check-in saved', text: 'No activity, gaming or rest added', icon: 'chart' });
+    } else if (type === 'Activity') {
       addActivity({ kind, min: mins, intensity, time: start, kcal });
       toast({ title: `${kind} logged`, text: `${mins} min, about ${kcal} kcal`, icon: 'chart' });
     } else if (type === 'Gaming') {
@@ -81,7 +94,7 @@ export default function Log({ query }) {
           <p className="lbl">Quick log</p>
           <h1 className="big h1">What did you do?</h1>
         </div>
-        <button type="button" className="btn" onClick={save} disabled={!canSave}>Save</button>
+        <button type="button" className="btn" onClick={() => save(picked)} disabled={!canSave}>Save</button>
       </div>
 
       <DayBar />
@@ -97,9 +110,11 @@ export default function Log({ query }) {
           <p className="lbl">Activity</p>
           <div className="chips">
             {Object.keys(ACTIVITIES).map((n) => (
-              <button key={n} type="button" className={`chip${kind === n ? ' on' : ''}`} aria-pressed={kind === n} onClick={() => setKind(n)}>{n}</button>
+              <button key={n} type="button" className={`chip${kind === n ? ' on' : ''}`} aria-pressed={kind === n} onClick={() => setKind(kind === n ? null : n)}>{n}</button>
             ))}
           </div>
+          {!kind && <p className="sub">Pick one to log a session. For just the check-in, scroll down.</p>}
+          {kind && (<>
           <div className="grid2">
             <label className="field">Duration (min)<input value={min} onChange={(e) => setMin(e.target.value.replace(/\D/g, ''))} inputMode="numeric" /></label>
             <label className="field">Start time<input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></label>
@@ -121,13 +136,14 @@ export default function Log({ query }) {
             <span style={{ fontSize: 13, color: 'var(--accInk)' }}>Estimated burn at {kg} kg</span>
             <span className="big" style={{ fontSize: 20, color: 'var(--accInk)' }}>{kcal} kcal</span>
           </div>
+          </>)}
         </div>
       )}
 
       {type === 'Gaming' && (
         <div className="card stack" style={{ gap: 14 }}>
           <p className="lbl">Gaming on laptop</p>
-          {running && !isPast ? (
+          {timing ? (
             <div className="stack">
               <div className="between" style={{ alignItems: 'center' }}>
                 <span className="live" style={{ fontSize: 15 }}>Timer running</span>
@@ -138,8 +154,8 @@ export default function Log({ query }) {
           ) : (
             <>
               <div className="grid2">
-                <label className="field">Started<input type="time" value={gStart} onChange={(e) => setGStart(e.target.value)} /></label>
-                <label className="field">Stopped<input type="time" value={gEnd} onChange={(e) => setGEnd(e.target.value)} /></label>
+                <label className="field">Started<input type="time" value={gStart} onChange={(e) => { setGStart(e.target.value); setGTouched(true); }} /></label>
+                <label className="field">Stopped<input type="time" value={gEnd} onChange={(e) => { setGEnd(e.target.value); setGTouched(true); }} /></label>
               </div>
               {!isPast && <button type="button" className="btn ghost pur block" onClick={() => { setTimer('gamingStart', new Date().toISOString()); toast({ title: 'Gaming timer started', text: `I'll nudge you at your ${fmtDur(t.gaming)} cap`, icon: 'game' }); }}>Start a live timer instead</button>}
             </>
@@ -154,13 +170,13 @@ export default function Log({ query }) {
         <div className="card stack">
           <p className="lbl">Rest</p>
           {RESTS.map((n) => (
-            <button key={n} type="button" className={`seg${rest === n ? ' on' : ''}`} aria-pressed={rest === n} onClick={() => setRest(n)} style={{ minHeight: 52, textAlign: 'left', padding: '0 14px', fontSize: 14, color: 'var(--ink)' }}>{n}</button>
+            <button key={n} type="button" className={`seg${rest === n ? ' on' : ''}`} aria-pressed={rest === n} onClick={() => setRest(rest === n ? null : n)} style={{ minHeight: 52, textAlign: 'left', padding: '0 14px', fontSize: 14, color: 'var(--ink)' }}>{n}</button>
           ))}
         </div>
       )}
 
-      {canSave && !(type === 'Gaming' && running && !isPast) && (
-        <button type="button" className="btn block" onClick={save} style={{ borderRadius: 24 }}>
+      {hasSession && (
+        <button type="button" className="btn block" onClick={() => save(true)} style={{ borderRadius: 24 }}>
           {type === 'Activity' ? `Save ${kind.toLowerCase()} · ${kcal} kcal` : type === 'Gaming' ? `Save ${fmtDur(spanMin(gStart, gEnd))} of gaming` : `Save: ${rest.split(' (')[0].toLowerCase()}`}
         </button>
       )}
@@ -172,7 +188,7 @@ export default function Log({ query }) {
             <p className="lbl sm" style={{ textTransform: 'uppercase', letterSpacing: '.06em' }}>{g}</p>
             {checks.filter((c) => c.g === g).map((c) => (
               <div key={c.k} className="stack" style={{ gap: 2 }}>
-                <Scale label={c.k} labelWidth={86} value={ci[c.k]} onPick={(v) => setCheckin(today, c.k, v)} />
+                <Scale label={c.k} labelWidth={86} value={ci[c.k]} onPick={(v) => { setCheckin(today, c.k, v); setCiTouched(true); }} />
                 {more && c.hint && <span className="sub" style={{ fontSize: 11, paddingLeft: 2 }}>{c.hint}</span>}
               </div>
             ))}
